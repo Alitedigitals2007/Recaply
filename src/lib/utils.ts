@@ -64,12 +64,24 @@ export function getRequestIp(requestHeaders: Headers): string | null {
   return requestHeaders.get("x-real-ip");
 }
 
+function ensureUrlProtocol(value: string): string {
+  try {
+    new URL(value);
+    return value;
+  } catch {
+    if (value.includes("://")) return value;
+    return `https://${value}`;
+  }
+}
+
 export function appUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_APP_URL ??
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000")
+    ensureUrlProtocol(
+      process.env.NEXT_PUBLIC_APP_URL ??
+        (process.env.VERCEL_URL
+          ? `https://${process.env.VERCEL_URL}`
+          : "http://localhost:3000"),
+    )
   );
 }
 
