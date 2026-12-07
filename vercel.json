@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 2,
   "functions": {
     "src/app/api/generations/[id]/process/route.ts": { "maxDuration": 60 },
     "src/app/api/generations/[id]/regenerate/route.ts": { "maxDuration": 60 },
