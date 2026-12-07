@@ -39,6 +39,7 @@ export async function createGeneration(
     year: number;
     title?: string | null;
     texts?: { text: string; date?: string | number | Date | null }[];
+    providerKey?: string | null;
   },
 ) {
   const category = getCategory(input.category);
@@ -69,6 +70,7 @@ export async function createGeneration(
             : category.inputMode === "financial"
               ? "financial"
               : "export",
+      aiProvider: input.providerKey || undefined,
     })
     .returning();
 

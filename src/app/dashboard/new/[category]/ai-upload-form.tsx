@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import type { AIProviderConfig } from "@/lib/ai/providers";
 import { Button, Field, Input, Panel, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,7 @@ type GenerationStatus =
   | "completed"
   | "failed";
 
-type UploadCategory = {
+export type UploadCategory = {
   key: string;
   label: string;
   tagline: string;
@@ -47,6 +48,8 @@ type UploadCategory = {
   accent: string;
   accentSoft: string;
 };
+
+type AiProvider = AIProviderConfig;
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
@@ -69,18 +72,16 @@ const statusCopy: Record<GenerationStatus, string> = {
   failed: "Processing failed",
 };
 
-export function FileUploadForm({
+export function AIUploadForm({
   category,
   years,
   defaultYear,
-  measurements,
-  exportHelp,
+  providers,
 }: {
   category: UploadCategory;
   years: number[];
   defaultYear: number;
-  measurements: string[];
-  exportHelp: string;
+  providers?: AiProvider[];
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -89,12 +90,15 @@ export function FileUploadForm({
   const [file, setFile] = useState<File | null>(null);
   const [year, setYear] = useState(defaultYear);
   const [title, setTitle] = useState("");
+  const [provider, setProvider] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const [progress, setProgress] = useState(0);
   const [serverStatus, setServerStatus] = useState<GenerationStatus>("draft");
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const busy = ["creating", "uploading", "processing"].includes(stage);
+
+  const availableProviders = providers?.filter((p) => p.enabled && p.apiKey) ?? [];
 
   function validateFile(candidate: File): string | null {
     const lower = candidate.name.toLowerCase();
@@ -148,6 +152,7 @@ export function FileUploadForm({
             category: category.key,
             year,
             title: title.trim() || undefined,
+            providerKey: provider || undefined,
           }),
         });
         id = created.id;
@@ -250,9 +255,9 @@ export function FileUploadForm({
         <ArrowLeft className="size-4" /> All categories
       </Link>
 
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] p-6 sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl border border-black/[0.08] p-6 sm:p-8">
         <div
-          className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full opacity-20 blur-[80px]"
+          className="pointer-events-none absolute -right-20 -top-24 size-[64px] rounded-full opacity-20 blur-[80px]"
           style={{ backgroundColor: category.accent }}
         />
         <div className="relative">
@@ -273,6 +278,51 @@ export function FileUploadForm({
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <Panel className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+            <Field label="Year" htmlFor="wrapped-year">
+              <Select
+                id="wrapped-year"
+                value={year}
+                disabled={busy}
+                onChange={(event) => setYear(Number(event.target.value))}
+              >
+                {years.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Title" htmlFor="wrapped-title" hint="Optional">
+              <Input
+                id="wrapped-title"
+                value={title}
+                disabled={busy}
+                maxLength={120}
+                placeholder={`${category.label} ${year}`}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </Field>
+          </div>
+
+          {availableProviders.length > 0 ? (
+            <Field label="AI Provider" htmlFor="ai-provider">
+              <Select
+                id="ai-provider"
+                value={provider || ""}
+                disabled={busy}
+                onChange={(event) => setProvider(event.target.value || null)}
+              >
+                <option value="">Auto-select (fallback chain)</option>
+                {availableProviders.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.label} ({p.model})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+
           <div
             role="button"
             tabIndex={0}
@@ -297,7 +347,7 @@ export function FileUploadForm({
               "flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition-colors",
               dragging
                 ? "border-violet/70 bg-violet/[0.08]"
-                : "border-white/15 bg-white/[0.025] hover:border-white/30 hover:bg-white/[0.04]",
+                : "border-black/[0.07] bg-white/[0.02] hover:border-black/[0.12] hover:bg-white/[0.03]",
               busy && "pointer-events-none opacity-70",
             )}
           >
@@ -310,7 +360,7 @@ export function FileUploadForm({
             />
             {file ? (
               <>
-                <div className="grid size-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.05]">
+                <div className="grid size-14 place-items-center rounded-2xl border border-black/[0.07] bg-white/[0.03]">
                   <FileArchive className="size-6 text-violet-soft" />
                 </div>
                 <p className="mt-4 max-w-full truncate text-sm font-medium">
@@ -335,14 +385,14 @@ export function FileUploadForm({
                     setProgress(0);
                     setError(null);
                   }}
-                  className="mt-4 inline-flex items-center gap-1 text-xs text-muted hover:text-rose-300"
+                  className="mt-4 inline-flex items-center gap-1 text-xs text-muted hover:text-rose-500"
                 >
                   <X className="size-3.5" /> Remove
                 </button>
               </>
             ) : (
               <>
-                <div className="grid size-14 place-items-center rounded-2xl border border-violet/30 bg-violet/10">
+                <div className="grid size-14 place-items-center rounded-2xl border border-violet/30 bg-violet/5">
                   <UploadCloud className="size-6 text-violet-soft" />
                 </div>
                 <p className="mt-4 text-sm font-medium">
@@ -351,42 +401,11 @@ export function FileUploadForm({
                 <p className="mt-1 text-xs text-muted">
                   {category.accepts.join(" or ")} · up to 50 MB
                 </p>
-                <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-muted">
+                <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-black/[0.05] bg-white px-3 py-1 text-[11px] text-muted">
                   <Lock className="size-3" /> Stored in your database
                 </p>
               </>
             )}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-            <Field label="Year" htmlFor="wrapped-year">
-              <Select
-                id="wrapped-year"
-                value={year}
-                disabled={busy}
-                onChange={(event) => setYear(Number(event.target.value))}
-              >
-                {years.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label="Title"
-              hint="Optional. Defaults to the category and year."
-              htmlFor="wrapped-title"
-            >
-              <Input
-                id="wrapped-title"
-                value={title}
-                disabled={busy}
-                maxLength={120}
-                placeholder={`${category.label} ${year}`}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </Field>
           </div>
 
           {error ? (
@@ -401,7 +420,7 @@ export function FileUploadForm({
                 <span>Uploading in 3 MB chunks</span>
                 <span>{progress}%</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.05]">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-[width] duration-300"
                   style={{ width: `${progress}%` }}
@@ -419,7 +438,7 @@ export function FileUploadForm({
                 </span>
                 <span>up to a minute</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.05]">
                 <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-400" />
               </div>
               <p className="text-[11px] leading-relaxed text-muted">
@@ -460,9 +479,9 @@ export function FileUploadForm({
           <Panel className="p-5">
             <p className="text-sm font-medium">What we measure</p>
             <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
-              {measurements.map((line) => (
-                <li key={line} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
+              {category.guidance.split(". ").filter(Boolean).map((line, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
                   {line}
                 </li>
               ))}
@@ -470,8 +489,8 @@ export function FileUploadForm({
           </Panel>
           <Panel className="p-5">
             <div className="flex items-start gap-3">
-              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-400/10">
-                <ShieldCheck className="size-4 text-emerald-300" />
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-50">
+                <ShieldCheck className="size-4 text-emerald-500" />
               </div>
               <div>
                 <p className="text-sm font-medium">Your data, your call</p>
@@ -485,7 +504,7 @@ export function FileUploadForm({
           <Panel className="p-5">
             <p className="text-sm font-medium">How to export</p>
             <p className="mt-2 text-xs leading-relaxed text-muted">
-              {exportHelp}
+              {category.guidance}
             </p>
           </Panel>
         </div>

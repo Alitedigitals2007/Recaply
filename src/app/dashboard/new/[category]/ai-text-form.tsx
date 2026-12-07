@@ -10,6 +10,7 @@ import {
   Lock,
   Edit3,
 } from "lucide-react";
+import type { AIProviderConfig } from "@/lib/ai/providers";
 import { Button, Field, Input, Panel, Select, Textarea } from "@/components/ui";
 
 type UploadCategory = {
@@ -17,6 +18,7 @@ type UploadCategory = {
   label: string;
   tagline: string;
   guidance: string;
+  accepts: readonly string[];
   accent: string;
   accentSoft: string;
 };
@@ -64,14 +66,18 @@ export function AITextForm({
   category,
   years,
   defaultYear,
+  providers,
 }: {
   category: UploadCategory;
   years: number[];
   defaultYear: number;
+  providers?: AIProviderConfig[];
 }) {
+  const availableProviders = providers?.filter((p) => p.enabled && p.apiKey) ?? [];
   const [raw, setRaw] = useState(EMPTY_TEXT);
   const [year, setYear] = useState(defaultYear);
   const [title, setTitle] = useState("");
+  const [provider, setProvider] = useState<string | null>(null);
   const [stage, setStage] = useState<
     "idle" | "creating" | "processing" | "error" | "done"
   >("idle");
@@ -100,6 +106,7 @@ export function AITextForm({
           year,
           title: title.trim() || `${category.label} ${year}`,
           texts,
+          providerKey: provider || undefined,
         }),
       });
       if (!created.ok) {
@@ -205,6 +212,24 @@ export function AITextForm({
               />
             </Field>
           </div>
+
+          {availableProviders.length > 0 ? (
+            <Field label="AI Provider" htmlFor="ai-text-provider">
+              <Select
+                id="ai-text-provider"
+                value={provider || ""}
+                disabled={busy}
+                onChange={(event) => setProvider(event.target.value || null)}
+              >
+                <option value="">Auto-select (fallback chain)</option>
+                {availableProviders.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.label} ({p.model})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
 
           <Field label="Your prompts" htmlFor="ai-text">
             <Textarea

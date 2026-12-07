@@ -7,9 +7,9 @@ export const WRAPPED_CATEGORIES = [
     description:
       "Upload a supported ChatGPT or Gemini export. We measure your prompts, conversations, words and habits, then turn the evidence into a cinematic story.",
     inputMode: "file",
-    accepts: [".zip", ".json"],
+    accepts: [".zip", ".json", ".xlsx"],
     guidance:
-      "Upload the .zip export from ChatGPT (Settings → Data controls → Export) or a conversations.json file.",
+      "Upload your ChatGPT or Gemini export (.zip, .json, or .xlsx). We measure your prompts, conversations, words and habits, then turn the evidence into a cinematic story.",
     accent: "#8b5cf6",
     accentSoft: "#c4b5fd",
     gradient: "from-[#1b1040] via-[#312e81] to-[#0b0618]",

@@ -21,6 +21,7 @@ const createSchema = z.object({
       }),
     )
     .optional(),
+  providerKey: z.string().min(1).optional(),
 });
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
     category: category.key,
     year: parsed.data.year,
     title: parsed.data.title,
+    providerKey: parsed.data.providerKey || undefined,
     texts: parsed.data.texts?.map((item) => ({
       text: item.text,
       date: item.date,

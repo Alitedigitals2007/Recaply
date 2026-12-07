@@ -53,12 +53,12 @@ export function AppShell({
   return (
     <div className="relative min-h-screen">
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-40 top-0 size-[34rem] rounded-full bg-violet-600/12 blur-[130px]" />
-        <div className="absolute right-0 top-40 size-[28rem] rounded-full bg-cyan-500/8 blur-[120px]" />
-        <div className="absolute inset-0 bg-grid opacity-[0.35]" />
+        <div className="absolute -left-40 top-0 size-[34rem] rounded-full bg-violet-500/10 blur-[130px]" />
+        <div className="absolute right-0 top-40 size-[28rem] rounded-full bg-cyan-500/6 blur-[120px]" />
+        <div className="absolute inset-0 bg-grid opacity-[0.15]" />
       </div>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.06] bg-[#07050f]/80 px-4 py-5 backdrop-blur-xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-black/[0.05] bg-white/80 px-4 py-5 backdrop-blur-xl lg:flex">
         <div className="px-2">
           <Logo href="/dashboard" />
         </div>
@@ -76,7 +76,7 @@ export function AppShell({
                 className={cn(
                   "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-white/[0.08] text-foreground"
+                    ? "bg-violet/10 text-violet-soft"
                     : "text-muted hover:bg-white/[0.04] hover:text-foreground",
                 )}
               >
@@ -96,7 +96,7 @@ export function AppShell({
               className={cn(
                 "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                 pathname.startsWith("/admin")
-                  ? "bg-white/[0.08] text-foreground"
+                  ? "bg-violet/10 text-violet-soft"
                   : "text-muted hover:bg-white/[0.04] hover:text-foreground",
               )}
             >
@@ -106,7 +106,7 @@ export function AppShell({
           ) : null}
         </nav>
 
-        <div className="mt-6 rounded-2xl border border-violet/20 bg-violet/[0.07] p-4">
+        <div className="mt-6 rounded-2xl border border-violet/20 bg-violet/5 p-4">
           <Sparkles className="size-4 text-violet-soft" />
           <p className="mt-2 text-sm font-medium leading-snug">Six ways to recap your year</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -114,15 +114,15 @@ export function AppShell({
           </p>
           <Link
             href="/dashboard/new"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-violet-soft hover:text-white"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-violet-soft hover:text-violet-soft"
           >
             Explore <ArrowUpRight className="size-3" />
           </Link>
         </div>
 
-        <div className="mt-auto rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
+        <div className="mt-auto rounded-2xl border border-black/[0.05] bg-white/90 p-3">
           <div className="flex items-center gap-3">
-            <div className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500/80 to-cyan-500/60 text-xs font-semibold text-white">
+            <div className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 text-xs font-semibold text-white">
               {initials(user.name)}
             </div>
             <div className="min-w-0 flex-1">
@@ -132,7 +132,7 @@ export function AppShell({
           </div>
           <button
             onClick={signOut}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/[0.08] py-1.5 text-xs text-muted transition-colors hover:border-white/20 hover:text-foreground"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-black/[0.08] bg-white py-1.5 text-xs text-foreground transition-colors hover:bg-black/[0.02]"
           >
             <LogOut className="size-3.5" /> Sign out
           </button>
@@ -140,7 +140,7 @@ export function AppShell({
       </aside>
 
       <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/[0.06] bg-[#07050f]/70 px-4 backdrop-blur-xl lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-black/[0.06] bg-white/70 px-4 backdrop-blur-xl lg:hidden">
           <Logo href="/dashboard" />
           <Link
             href="/dashboard/new"
@@ -155,7 +155,7 @@ export function AppShell({
         </main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#07050f]/90 backdrop-blur-xl lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.07] bg-white/90 backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-md items-center justify-around px-2 py-2">
           {mobileNav.map((item) => {
             const active =
