@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "functions": {
+    "src/app/api/generations/[id]/process/route.ts": { "maxDuration": 60 },
+    "src/app/api/generations/[id]/regenerate/route.ts": { "maxDuration": 60 },
+    "src/app/api/wrapped/[id]/pdf/route.ts": { "maxDuration": 30 }
+  },
+  "env": {
+    "NEXT_PUBLIC_APP_URL": "@recaply_app_url"
+  }
+}
