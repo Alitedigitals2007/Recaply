@@ -21,7 +21,9 @@ export type ControlPlaneConfig = {
 };
 
 const BLOB_PATHNAME = "recaply-control-plane/config.json";
-const LOCAL_PATH = path.join(process.cwd(), ".data", "control-plane.json");
+const LOCAL_PATH = process.env.VERCEL && !blobStoreEnabled()
+  ? "/tmp/recaply-control-plane.json"
+  : path.join(process.cwd(), ".data", "control-plane.json");
 const CACHE_TTL_MS = 5_000;
 
 let cache: { value: ControlPlaneConfig | null; at: number } | null = null;
