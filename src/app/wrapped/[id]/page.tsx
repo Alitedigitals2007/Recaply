@@ -1,75 +1,116 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import WrappedViewer from "@/components/wrapped/viewer";
+import { APP_NAME, WRAPPED_FEATURE_NAME } from "@/lib/brand";
+import type { Analysis } from "@/lib/analysis/types";
 import { getDatabase } from "@/db/client";
-import { requireUser } from "@/lib/auth";
-import { getGenerationBundle } from "@/lib/generation";
-import { GenerationStatusView } from "@/components/generation-status";
-import { StoryPlayer } from "@/components/story/story-player";
-import { Logo } from "@/components/ui";
+import { wrappedGenerations, wrappedAnalyses } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
-export const dynamic = "force-dynamic";
+interface PageProps {
+  params: { id: string };
+}
 
-export default async function WrappedPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const session = await requireUser();
-  const { id } = await params;
-  const { db } = await getDatabase();
-  const bundle = await getGenerationBundle(db, id);
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  return {
+    title: `${params.id.toUpperCase()} · ${WRAPPED_FEATURE_NAME}`,
+    description: `${APP_NAME} — discover how AI sees you`,
+  };
+}
 
-  if (!bundle || bundle.generation.userId !== session.user.id) notFound();
+export default async function WrappedPage({ params }: PageProps) {
+  const id = params.id;
 
-  if (bundle.generation.status !== "completed") {
-    return (
-      <div className="min-h-screen bg-[#05030d]">
-        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
-          <Logo href="/dashboard" />
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" /> Dashboard
-          </Link>
-        </header>
-        <div className="px-4 py-10 sm:px-6">
-          <GenerationStatusView
-            id={bundle.generation.id}
-            status={bundle.generation.status}
-            errorMessage={bundle.generation.errorMessage}
-            category={bundle.generation.category}
-          />
-        </div>
-      </div>
-    );
+  if (!id || id.length < 2) {
+    notFound();
   }
 
-  const slides = bundle.slides.map((slide) => ({
-    id: slide.id,
-    position: slide.position,
-    kind: slide.kind,
-    title: slide.title,
-    subtitle: slide.subtitle,
-    stat: slide.stat,
-    statLabel: slide.statLabel,
-    body: slide.body,
-    accent: slide.accent,
-    data: slide.data,
-  }));
+  const { db } = await getDatabase();
+  const [generation] = await db
+    .select()
+    .from(wrappedGenerations)
+    .where(eq(wrappedGenerations.id, id))
+    .limit(1);
+
+  if (!generation) {
+    notFound();
+  }
+
+  const [analysisRow] = await db
+    .select()
+    .from(wrappedAnalyses)
+    .where(eq(wrappedAnalyses.generationId, id))
+    .limit(1);
+
+  const rawAnalysis = analysisRow?.analysis as Analysis | undefined;
+  const analysis: Analysis = rawAnalysis ?? {
+    category: generation.category,
+    year: generation.year,
+    profile: { username: "You", aiUsed: generation.aiUsed, generatedDate: new Date().toISOString() },
+    personality: {
+      personalityType: "Balanced Thinker",
+      aiArchetype: "Everyday Explorer",
+      communicationStyle: "Thoughtful",
+      thinkingStyle: "Analytical",
+      learningStyle: "Hands-On",
+      decisionStyle: "Balanced",
+      leadershipStyle: "Collaborative",
+      confidenceLevel: "Moderate",
+      curiosityLevel: "High",
+      creativityLevel: "High",
+    },
+    scores: {
+      creativity: 70, leadership: 60, communication: 65, learning: 70,
+      productivity: 60, problemSolving: 65, criticalThinking: 65, innovation: 65, overall: 65,
+    },
+    language: {
+      mostUsedWord: "think", mostUsedPhrase: "What if", vocabularyLevel: "Rich",
+      writingStyle: "Balanced", promptStyle: "Explorative", questionStyle: "Open-Ended",
+      averageComplexity: "Moderate",
+    },
+    interests: {
+      topTopics: ["AI", "Technology"], topSubjects: ["Artificial Intelligence"],
+      favoriteDomain: "Technology", mostDiscussedArea: "AI",
+    },
+    productivity: {
+      estimatedHoursSaved: "5 hours/week", mostCommonUse: "Learning new things",
+      researchLevel: "Medium", writingLevel: "Medium", codingLevel: "Medium",
+    },
+    career: {
+      topMatch: "Innovation Consultant", secondMatch: "Data Scientist", thirdMatch: "Product Designer",
+    },
+    strengths: ["Curiosity", "Adaptability", "Critical Thinking"],
+    improvement: ["Focus", "Consistency", "Structured Planning"],
+    fun: {
+      signaturePrompt: "Explain this like I'm five",
+      mostUnexpectedPrompt: "Something out of left field",
+      biggestRabbitHole: "AI rabbit holes", wildestQuestion: "A deeply creative 'what if'",
+      mostCreativeMoment: "Creative brainstorming sessions",
+      funniestInsight: "You ask surprisingly funny questions",
+    },
+    achievements: ["Knowledge Seeker", "AI Power User", "Curious Mind"],
+    prediction: {
+      nextSkill: "Advanced Prompt Engineering", nextChallenge: "Building something end-to-end",
+      bookRecommendation: "The Alignment Problem", projectRecommendation: "A personal AI-powered project",
+      learningRecommendation: "Deep dive into agentic workflows",
+    },
+    summary: {
+      messagesSent: 0, messagesReceived: 0, ideasExplored: 0,
+      topFeatures: ["Chat", "Code", "Analysis"], topTopics: ["AI", "Technology"],
+      mostActiveTime: "Evening", averageResponseLength: 0,
+    },
+    facts: { totalWords: 0, meaningfulWords: 0, uniqueWords: 0, sentences: 0, topWord: "—", topWordCount: 0 },
+    topWords: [],
+    dataQuality: { recordsAnalyzed: 0, sourceFiles: [], timezone: "UTC", available: [], unavailable: [], warnings: [], notes: [] },
+  };
 
   return (
-    <StoryPlayer
-      id={bundle.generation.id}
-      code={bundle.code?.active ? bundle.code.code : null}
-      category={bundle.generation.category}
-      year={bundle.generation.year}
-      title={bundle.generation.title}
-      slides={slides}
-      isOwner
-      initialVisibility={bundle.generation.visibility}
-      interpretations={bundle.result?.interpretations ?? undefined}
+    <WrappedViewer
+      id={generation.id}
+      username={analysis.profile.username}
+      aiUsed={generation.aiUsed}
+      aiEmoji={generation.aiEmoji}
+      analysis={analysis}
     />
   );
 }

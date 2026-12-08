@@ -1,34 +1,91 @@
-import { redirect } from "next/navigation";
-import { AuthShell } from "@/components/auth-shell";
-import { getSession } from "@/lib/auth";
-import { getSetupStatus } from "@/lib/setup-status";
-import { SignInForm } from "./sign-in-form";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Sparkles } from "lucide-react";
 
-export const metadata = { title: "Sign in" };
+export default function SignInPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const router = useRouter();
 
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ setup?: string }>;
-}) {
-  const session = await getSession();
-  if (session) redirect("/dashboard");
-
-  const status = await getSetupStatus();
-  if (!status.ownerExists) redirect("/setup");
-
-  const params = await searchParams;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (res.ok) {
+        toast.success("Welcome back!");
+        router.push("/dashboard");
+      } else {
+        const data = await res.json();
+        toast.error(data.error || "Sign in failed.");
+      }
+    } catch {
+      toast.error("Network error.");
+    }
+  };
 
   return (
-    <AuthShell
-      eyebrow="Welcome back"
-      title="Your year is waiting."
-      description="Sign in to continue building Wrapped stories, compare with friends and manage your privacy."
-      footer={undefined}
-    >
-      <SignInForm setupComplete={params.setup === "complete"} />
-    </AuthShell>
+    <main className="min-h-dvh flex items-center justify-center p-4 bg-[#07080c]">
+      <div className="mx-auto max-w-md w-full">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 mb-4">
+            <div className="size-8 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-bold">
+              R
+            </div>
+            <span className="text-2xl font-bold text-white">Recaply</span>
+          </div>
+          <h1 className="text-3xl font-bold text-white">Sign in</h1>
+          <p className="mt-2 text-white/60">Welcome back to your wrapped reports.</p>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-8 shadow-2xl shadow-black/40">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="email">Email address</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+                className="rounded-2xl border border-white/10 bg-white/3 px-4 py-3 text-white placeholder:text-white/30 focus-visible:ring-1 focus-visible:ring-fuchsia-400"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                className="rounded-2xl border border-white/10 bg-white/3 px-4 py-3 text-white placeholder:text-white/30 focus-visible:ring-1 focus-visible:ring-fuchsia-400"
+              />
+            </div>
+            <Button
+              type="submit"
+              className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold shadow-lg shadow-fuchsia-500/30"
+            >
+              Sign in
+            </Button>
+          </form>
+          <p className="mt-6 text-center text-xs text-white/50">
+            Don't have an account?{" "}
+            <a href="/sign-up" className="text-violet-400 hover:text-violet-300 underline">Create one</a>
+          </p>
+        </div>
+      </div>
+    </main>
   );
 }

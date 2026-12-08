@@ -1,7 +1,9 @@
 node_modules
+.pnpm-store
 .next
-out
+.out
 build
+dist
 .DS_Store
 *.pem
 npm-debug.log*
@@ -9,9 +11,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .env
-.env*.local
+.env.local
+.env.production.local
 .vercel
 *.tsbuildinfo
 next-env.d.ts
 .data
 coverage
+*.log
+npm-debug.log*
+yarn-integrity
