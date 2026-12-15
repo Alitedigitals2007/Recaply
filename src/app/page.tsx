@@ -3,7 +3,8 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { motion } from "motion/react";
 import WrappedStory from "@/components/WrappedStory";
-import { CATEGORIES, type CategoryId } from "@/data/mock";
+import RealWrappedPanel from "@/components/RealWrappedPanel";
+import { CATEGORIES, type CategoryId, type CategoryMock } from "@/data/mock";
 
 const GLYPH: Record<CategoryId, string> = {
   whatsapp: "❝",
@@ -63,8 +64,31 @@ function SpinBadge({ color }: { color: string }) {
 
 export default function Home() {
   const [categoryId, setCategoryId] = useState<CategoryId>("whatsapp");
+  const [realResults, setRealResults] = useState<Partial<Record<CategoryId, CategoryMock>>>({});
+  const [realMeta, setRealMeta] = useState<Partial<Record<CategoryId, string>>>({});
   const storyRef = useRef<HTMLDivElement>(null);
   const category = CATEGORIES.find((c) => c.id === categoryId) ?? CATEGORIES[0];
+  const realCategory = realResults[categoryId];
+  const storyCategory = realCategory ?? category;
+
+  function handleRealResult(result: CategoryMock, meta: string) {
+    setRealResults((prev) => ({ ...prev, [result.id]: result }));
+    setRealMeta((prev) => ({ ...prev, [result.id]: meta }));
+    storyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function clearRealResult(id: CategoryId) {
+    setRealResults((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setRealMeta((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }
 
   function pick(id: CategoryId) {
     setCategoryId(id);
@@ -98,7 +122,7 @@ export default function Home() {
             </span>
           </p>
           <p className="rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-[10px] font-bold tracking-[0.22em] text-white/75 uppercase backdrop-blur">
-            Prototype · Mock data only
+            Real parsers · Runs on your device
           </p>
         </header>
 
@@ -165,8 +189,8 @@ export default function Home() {
             transition={{ delay: 0.18 }}
             className="mx-auto mt-7 max-w-xl text-[16px] leading-relaxed text-white/65"
           >
-            Three stories hiding in your own data. Pick one below and press play — this step is{" "}
-            <span className="font-bold text-white">design-only</span>: animated mock stories, no uploads, no accounts, no real data yet.
+            Three stories hiding in your own data. Preview the animated design below — or upload your own export and watch it{" "}
+            <span className="font-bold text-white">recalculate your real numbers</span>, parsed privately in your browser.
           </motion.p>
         </section>
       </div>
@@ -242,6 +266,16 @@ export default function Home() {
           })}
         </section>
 
+        {/* real local parser panel */}
+        <div className="pb-16">
+          <RealWrappedPanel
+            category={category}
+            hasReal={Boolean(realCategory)}
+            onResult={handleRealResult}
+            onClear={() => clearRealResult(categoryId)}
+          />
+        </div>
+
         {/* phone story */}
         <section ref={storyRef} className="relative scroll-mt-10 pb-20">
           <div
@@ -254,7 +288,7 @@ export default function Home() {
             className="absolute top-16 -left-2 z-20 hidden -rotate-6 rounded-xl px-3 py-2 text-[11px] font-black tracking-widest text-black uppercase shadow-xl sm:block"
             style={{ background: category.accent }}
           >
-            Calculated — never invented ✓
+            {realCategory ? "✓ Your real Wrapped" : "Calculated — never invented ✓"}
           </span>
           <span
             aria-hidden
@@ -267,13 +301,22 @@ export default function Home() {
             <div className="rounded-[3rem] bg-black p-2.5 shadow-[0_50px_140px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/25">
               <div className="overflow-hidden rounded-[2.5rem]">
                 <div className="h-[740px] max-h-[84vh]">
-                  <WrappedStory key={category.id} category={category} />
+                  <WrappedStory key={`${storyCategory.id}-${storyCategory.code}`} category={storyCategory} />
                 </div>
               </div>
             </div>
             <p className="mt-5 px-2 text-center text-[12px] leading-relaxed text-white/50">
-              {category.name} — 5 mock slides: opening · numbers · top · personality · closing 3D card. The closing card is a real
-              Three.js card that tilts with your pointer; on touch screens it floats gently.
+              {realCategory ? (
+                <>
+                  <span className="font-bold text-emerald-300">Your real Wrapped</span> — {realMeta[categoryId]}. Every number above was
+                  calculated in code from your file. The closing card is a real Three.js card.
+                </>
+              ) : (
+                <>
+                  {category.name} — mock preview story (5 slides). Upload your real export in the panel above to replace it with your own
+                  calculated Wrapped.
+                </>
+              )}
             </p>
           </div>
         </section>
@@ -294,8 +337,9 @@ export default function Home() {
         <footer className="border-t border-white/10 pt-10 pb-12 text-center">
           <p className="font-display text-stroke-faint text-6xl font-black tracking-tight uppercase sm:text-7xl">Recaply</p>
           <p className="mx-auto mt-4 max-w-lg text-[12px] leading-relaxed text-white/45">
-            Design prototype built from <span className="text-white/70">wrapped-platform-specification.md</span>. Mock data only — tell
-            me what to change, and the next small step happens only with your approval.
+            Built from <span className="text-white/70">wrapped-platform-specification.md</span>. Real local parsers (Step R1) — files are
+            parsed in your browser. Next steps, only with your approval: accounts + database storage with consent, then the metadata-only
+            admin side. Secrets live in Vercel env vars, never in code.
           </p>
         </footer>
       </div>
