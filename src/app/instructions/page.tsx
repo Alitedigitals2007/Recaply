@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GUIDES } from "@/data/guides";
 import { CATEGORIES } from "@/data/mock";
-import { getKind, SECTIONS_BY_KIND } from "@/data/kinds";
+import { getKind } from "@/data/kinds";
 
 const KIND_INTRO: Record<string, string> = {
   "whatsapp-full":
@@ -25,7 +25,6 @@ export default async function InstructionsPage({
   const kind = getKind(kindParam);
   const template = CATEGORIES.find((c) => c.id === kind.category) ?? CATEGORIES[0];
   const guide = GUIDES[kind.category];
-  const sections = SECTIONS_BY_KIND[kind.kind];
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#050510] text-white">
@@ -68,26 +67,7 @@ export default async function InstructionsPage({
           <p className="mt-4 max-w-2xl text-[15.5px] leading-relaxed text-white/70">{KIND_INTRO[kind.kind]}</p>
         </section>
 
-        <section
-          aria-label="The cards in this Wrapped"
-          className="mt-10 rounded-[2rem] border p-6 sm:p-7"
-          style={{ background: template.gradient, borderColor: template.accent }}
-        >
-          <h2 className="font-display text-xl font-black tracking-tight uppercase">Cards in this Wrapped</h2>
-          <p className="mt-1 text-[13px] text-white/65">Every card has a ⭳ PNG download, and music plays while you view the story.</p>
-          <ol className="mt-5 grid gap-2.5 sm:grid-cols-2">
-            {sections.map((s, i) => (
-              <li key={s} className="flex items-center gap-3 rounded-2xl border border-white/12 bg-black/30 px-4 py-3 backdrop-blur-sm">
-                <span aria-hidden className="font-display flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-black" style={{ background: template.accent }}>
-                  {i + 1}
-                </span>
-                <span className="text-[14px] font-bold text-white/90">{s}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section aria-label={guide.title} className="mt-8 rounded-[2rem] border border-white/15 bg-white/[0.045] p-6 backdrop-blur sm:p-7">
+        <section aria-label={guide.title} className="mt-10 rounded-[2rem] border border-white/15 bg-white/[0.045] p-6 backdrop-blur sm:p-7">
           <h2 className="font-display text-2xl font-black tracking-tight uppercase">Get your data</h2>
           <p className="mt-2 text-[13px] font-semibold" style={{ color: template.accent }}>
             {guide.accepted}

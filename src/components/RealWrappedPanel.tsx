@@ -106,18 +106,36 @@ export default function RealWrappedPanel({
         onResults([result], `${f.name} · parsed in your browser · ${result.code}`);
       } else {
         const f = files[0];
-        let rows: unknown[][];
+        let parsed: ReturnType<typeof parseOpayRows>;
         if (f.name.toLowerCase().endsWith(".csv")) {
           // Parse CSV text directly: spreadsheet readers re-guess typed dates (DMY -> MDY serials).
-          rows = parseCsvText(await f.text());
+          parsed = parseOpayRows(parseCsvText(await f.text()));
         } else {
           const XLSX = await import("xlsx");
           const workbook = XLSX.read(await f.arrayBuffer(), { type: "array" });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          if (!sheet) throw new Error("That spreadsheet has no sheets. Export the statement again as CSV or XLSX.");
-          rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "" });
+          if (!workbook.SheetNames.length) throw new Error("That spreadsheet has no sheets. Export the statement again as CSV or XLSX.");
+          // OPay exports can contain several account sheets (e.g. Wallet + Savings) — combine them all.
+          const transactions: ReturnType<typeof parseOpayRows>["transactions"] = [];
+          const assumedFlags: boolean[] = [];
+          let lastError: Error | null = null;
+          for (const sheetName of workbook.SheetNames) {
+            const sheet = workbook.Sheets[sheetName];
+            if (!sheet) continue;
+            const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "" });
+            try {
+              const sheetParsed = parseOpayRows(rows);
+              transactions.push(...sheetParsed.transactions);
+              assumedFlags.push(Boolean(sheetParsed.statusAssumed));
+            } catch (e) {
+              lastError = e instanceof Error ? e : new Error("Could not read that sheet.");
+            }
+          }
+          if (!transactions.length) throw lastError ?? new Error("No transactions found in any sheet of that workbook.");
+          parsed = {
+            transactions,
+            statusAssumed: assumedFlags.length ? assumedFlags.every(Boolean) : undefined,
+          };
         }
-        const parsed = parseOpayRows(rows);
         const result = buildOpayWrapped(parsed, category);
         onResults([result], `${f.name} · parsed in your browser · ${result.code}`);
       }

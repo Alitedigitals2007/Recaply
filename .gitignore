@@ -8,3 +8,7 @@ out/
 next-env.d.ts
 .test-dist/
 .env.local
+# Private data exports — never commit statement/chat exports
+*.xlsx
+*.xls
+*.csv

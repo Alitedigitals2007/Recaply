@@ -261,18 +261,81 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
   const sessionStarts = new Map<string, number>();
   const selfResp: number[] = [];
   const otherResp: number[] = [];
-  for (let i = 0; i < msgs.length; i++) {
-    if (i === 0) {
-      sessionStarts.set(msgs[i].sender!, (sessionStarts.get(msgs[i].sender!) ?? 0) + 1);
-      continue;
-    }
-    const gapMin = (msgs[i].date.getTime() - msgs[i - 1].date.getTime()) / 60000;
-    if (gapMin > 12 * 60) sessionStarts.set(msgs[i].sender!, (sessionStarts.get(msgs[i].sender!) ?? 0) + 1);
-    if (msgs[i].sender !== msgs[i - 1].sender && gapMin >= 0 && gapMin <= 24 * 60) {
-      if (msgs[i].sender === selfName) selfResp.push(gapMin);
-      else otherResp.push(gapMin);
-    }
+  // Sessions and reply times are computed WITHIN each chat, then aggregated (correct for Whole WhatsApp).
+  const byChat = new Map<string, WhatsAppMessage[]>();
+  for (const m of msgs) {
+    if (!byChat.has(m.chat)) byChat.set(m.chat, []);
+    byChat.get(m.chat)!.push(m);
   }
+  let longestSession: { count: number; start: Date } | null = null;
+  let totalSessionsAll = 0;
+  for (const chatMsgs of byChat.values()) {
+    let sessionCount = 0;
+    let sessionStart = chatMsgs[0]?.date;
+    for (let i = 0; i < chatMsgs.length; i++) {
+      if (i === 0) {
+        sessionStarts.set(chatMsgs[i].sender!, (sessionStarts.get(chatMsgs[i].sender!) ?? 0) + 1);
+        sessionCount = 1;
+        totalSessionsAll++;
+        continue;
+      }
+      const gapMin = (chatMsgs[i].date.getTime() - chatMsgs[i - 1].date.getTime()) / 60000;
+      if (gapMin > 12 * 60) {
+        if (!longestSession || sessionCount > longestSession.count)
+          longestSession = { count: sessionCount, start: sessionStart ?? chatMsgs[i].date };
+        sessionStarts.set(chatMsgs[i].sender!, (sessionStarts.get(chatMsgs[i].sender!) ?? 0) + 1);
+        sessionCount = 1;
+        sessionStart = chatMsgs[i].date;
+        totalSessionsAll++;
+      } else {
+        sessionCount++;
+      }
+      if (chatMsgs[i].sender !== chatMsgs[i - 1].sender && gapMin >= 0 && gapMin <= 24 * 60) {
+        if (chatMsgs[i].sender === selfName) selfResp.push(gapMin);
+        else otherResp.push(gapMin);
+      }
+    }
+    if (chatMsgs.length && (!longestSession || sessionCount > longestSession.count))
+      longestSession = { count: sessionCount, start: sessionStart ?? chatMsgs[0].date };
+  }
+  const hourBandShares = (subset: WhatsAppMessage[]) => {
+    const total = Math.max(subset.length, 1);
+    const band = (from: number, to: number) =>
+      `${Math.round((subset.filter((m) => (from <= to ? m.date.getHours() >= from && m.date.getHours() < to : m.date.getHours() >= from || m.date.getHours() < to)).length / total) * 100)}%`;
+    return { morning: band(6, 12), afternoon: band(12, 17), evening: band(17, 23), night: band(23, 6) };
+  };
+  const mediaTypeCounts = (subset: WhatsAppMessage[]) => {
+    const counts = { voice: 0, images: 0, videos: 0, stickers: 0, documents: 0, other: 0, total: 0 };
+    for (const m of subset) {
+      if (!m.media) continue;
+      counts.total++;
+      const t = m.text.toLowerCase();
+      if (/audio|voice/.test(t)) counts.voice++;
+      else if (/image|photo|picture/.test(t)) counts.images++;
+      else if (/video|gif/.test(t)) counts.videos++;
+      else if (/sticker/.test(t)) counts.stickers++;
+      else if (/document|file/.test(t)) counts.documents++;
+      else counts.other++;
+    }
+    return counts;
+  };
+  const longestSilence = (() => {
+    let best = 0;
+    let bestRange = "";
+    for (let i = 1; i < msgs.length; i++) {
+      const gapDays = (msgs[i].date.getTime() - msgs[i - 1].date.getTime()) / 86400000;
+      if (gapDays > best) {
+        best = gapDays;
+        bestRange = `${dateLabel(msgs[i - 1].date)} → ${dateLabel(msgs[i].date)}`;
+      }
+    }
+    return { days: Math.round(best), range: bestRange };
+  })();
+  const selfWeekdayTop = self.length ? topBy(self, (m) => m.date.toLocaleDateString("en-GB", { weekday: "long" })) : null;
+  const selfHourTop = self.length ? topBy(self, (m) => String(m.date.getHours())) : null;
+  const selfHourLabel = selfHourTop
+    ? `${Number(selfHourTop.key) % 12 || 12}${Number(selfHourTop.key) >= 12 && Number(selfHourTop.key) < 24 ? "pm" : "am"}`
+    : "—";
   const totalSessions = [...sessionStarts.values()].reduce((a, b) => a + b, 0);
   const selfSessions = sessionStarts.get(selfName) ?? 0;
   const otherSessions = sessionStarts.get(otherName) ?? 0;
@@ -546,6 +609,40 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
         CALC_FOOTER,
         `${selfPhrases ? `Top phrase: “${selfPhrases.phrase}” ×${selfPhrases.count}. ` : ""}${emojiBody(selfEmojisTop)} Stop-words filtered; your own vocabulary only.`,
       ),
+      ...(selfEmojisTop.length
+        ? [
+            metricsSlide(
+              "Emoji Language · Calculated", "Your emoji signature",
+              topEmojis(self.map((m) => m.text), 6).map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })),
+              CALC_FOOTER,
+              `You used ${fmtInt(selfEmoji)} emojis in total across these chats.`,
+            ),
+          ]
+        : []),
+      metricsSlide("Media & Voice Notes · Calculated", "When words weren’t enough", [
+        { label: "Your media messages", value: `${fmtInt(selfStat?.media ?? 0)} (${Math.round(mediaShare * 100)}% of yours)` },
+        { label: "Voice notes (yours)", value: fmtInt(mediaTypeCounts(self).voice) },
+        { label: "Images (yours)", value: fmtInt(mediaTypeCounts(self).images) },
+        { label: "Videos (yours)", value: fmtInt(mediaTypeCounts(self).videos) },
+        { label: "Stickers (yours)", value: fmtInt(mediaTypeCounts(self).stickers) },
+        { label: "Documents & other", value: fmtInt(mediaTypeCounts(self).documents + mediaTypeCounts(self).other) },
+      ], CALC_FOOTER, "Counts are export placeholders (“<Media omitted>” etc.) — the media files themselves are not needed or read."),
+      metricsSlide("Messaging Rhythm · Calculated", "Your daily rhythm", [
+        { label: "Your peak hour", value: selfHourLabel },
+        { label: "Your peak weekday", value: selfWeekdayTop?.key ?? "—" },
+        { label: "Morning (6am–12pm)", value: hourBandShares(self).morning },
+        { label: "Afternoon (12–5pm)", value: hourBandShares(self).afternoon },
+        { label: "Evening (5pm–11pm)", value: hourBandShares(self).evening },
+        { label: "Night (11pm–6am)", value: hourBandShares(self).night },
+      ]),
+      metricsSlide("Reply Behaviour · Calculated", "How you respond & start", [
+        { label: "Your median reply time", value: fmtMins(selfMedianResp) },
+        { label: "Your replies measured", value: fmtInt(selfResp.length) },
+        { label: "Sessions you started", value: fmtInt(selfSessions) },
+        { label: "Your session-start share", value: totalSessions ? `${Math.round((selfSessions / totalSessions) * 100)}%` : "—" },
+        { label: "Days you spoke first", value: fmtInt(selfDayStarts) },
+        { label: "Double-texts by you", value: fmtInt(doubleTexts) },
+      ], CALC_FOOTER, "Sessions start after 12h+ of silence within a chat; replies measured within 24h."),
       metricsSlide("Your WhatsApp Timeline · Calculated", "The shape of your year", [
         { label: "Coverage", value: truncate(coverage, 34) },
         { label: "Most active month", value: mostActiveMonth ? monthKeyToLabel(mostActiveMonth.key) : "—" },
@@ -609,6 +706,28 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
       ...(allEmojisTop.length
         ? [metricsSlide("Our Emojis · Calculated", "The chat’s visual language", allEmojisTop.map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })), CALC_FOOTER, `You: ${fmtInt(selfEmoji)} emojis · ${otherName}: ${fmtInt(otherStat?.emoji ?? 0)}.`)]
         : []),
+      metricsSlide("Media & Voice Notes · Calculated", "Sending more than words", [
+        { label: `Your media messages`, value: `${fmtInt(selfStat?.media ?? 0)} (${self.length ? Math.round(((selfStat?.media ?? 0) / self.length) * 100) : 0}% of yours)` },
+        { label: `${otherName} media messages`, value: fmtInt(otherStat?.media ?? 0) },
+        { label: "Voice notes (both)", value: fmtInt(mediaTypeCounts(msgs).voice) },
+        { label: "Images + videos", value: fmtInt(mediaTypeCounts(msgs).images + mediaTypeCounts(msgs).videos) },
+        { label: "Stickers & documents", value: fmtInt(mediaTypeCounts(msgs).stickers + mediaTypeCounts(msgs).documents + mediaTypeCounts(msgs).other) },
+      ], CALC_FOOTER, "Counts are export placeholders — media files are not needed."),
+      metricsSlide("Late-Night Story · Calculated", "Who owns the night shift", [
+        { label: "Your late-night msgs (11pm–2am)", value: `${fmtInt(selfStat?.late ?? 0)} (${Math.round(lateShare * 100)}%)` },
+        { label: `${otherName} late-night msgs`, value: `${fmtInt(otherStat?.late ?? 0)} (${otherStat && otherStat.count ? Math.round((otherStat.late / otherStat.count) * 100) : 0}%)` },
+        { label: "Together late-night", value: fmtInt((selfStat?.late ?? 0) + (otherStat?.late ?? 0)) },
+        { label: "Night band share (11pm–6am)", value: hourBandShares(msgs).night },
+        { label: "Your night-band share", value: hourBandShares(self).night },
+      ]),
+      metricsSlide("Weekday & Hour Rhythm · Calculated", "When this chat lives", [
+        { label: "Peak weekday together", value: weekdayTop?.key ?? "—" },
+        { label: "Peak hour together", value: hourLabel || "—" },
+        { label: "Morning share (6am–12pm)", value: hourBandShares(msgs).morning },
+        { label: "Evening share (5pm–11pm)", value: hourBandShares(msgs).evening },
+        { label: "Longest silence", value: truncate(`${longestSilence.days}d · ${longestSilence.range}`, 36) },
+        { label: "Longest daily streak", value: `${streak} days` },
+      ]),
       ranksSlide(
         "Our Conversation Timeline · Calculated", "Your busiest months together",
         sortedCounts(countMap(msgs, (m) => monthKey(m.date))).slice(0, 4).map(([key, count], _i, arr) => ({
@@ -617,6 +736,13 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
           percent: arr[0] ? Math.round((count / arr[0][1]) * 100) : 0,
         })),
       ),
+      metricsSlide("Our Longest Conversations · Calculated", "Sessions that ran long", [
+        { label: "Longest session", value: longestSession ? truncate(`${fmtInt(longestSession.count)} msgs · from ${dateLabel(longestSession.start)}`, 38) : "—" },
+        { label: "Sessions (12h+ gaps)", value: fmtInt(totalSessionsAll) },
+        { label: "Avg messages / session", value: totalSessionsAll ? (msgs.length / totalSessionsAll).toFixed(1) : "—" },
+        { label: "Busiest day together", value: busiestDayDate ? `${dateLabel(busiestDayDate)} · ${busiestDayKey ? fmtInt(busiestDayKey[1]) : 0} msgs` : "—" },
+        { label: "Longest daily streak", value: `${streak} days` },
+      ], CALC_FOOTER, "A session ends after 12+ hours of silence in this chat."),
     );
     if (moments.length) slides.push(momentsSlide("Funny Moments · Between the two of you", "Funniest exchanges", moments));
     if (memorable.length) slides.push(momentsSlide("Memorable Moments · Calculated picks", "Worth remembering", memorable.slice(0, 3)));
@@ -676,6 +802,14 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
         { label: "Members in export", value: `${parsed.participants.length}` },
       ], CALC_FOOTER, "Rankings by message count only — playful, not a judgement."),
       ...awardsSlides("Group Personalities · Calculated rules", "Playful member labels", groupPersonalities),
+      metricsSlide("Group Rhythm · Calculated", "When this group lives", [
+        { label: "Peak weekday", value: weekdayTop?.key ?? "—" },
+        { label: "Peak hour", value: hourLabel || "—" },
+        { label: "Morning share (6am–12pm)", value: hourBandShares(msgs).morning },
+        { label: "Evening share (5pm–11pm)", value: hourBandShares(msgs).evening },
+        { label: "Night share (11pm–6am)", value: hourBandShares(msgs).night },
+        { label: "Longest silence", value: truncate(`${longestSilence.days}d · ${longestSilence.range}`, 36) },
+      ]),
       metricsSlide("Group Timeline · Calculated", "When the group peaked", [
         { label: "Most active month", value: mostActiveMonth ? monthKeyToLabel(mostActiveMonth.key) : "—" },
         { label: "Busiest day", value: busiestDayDate ? dateLabel(busiestDayDate) : "—" },
@@ -693,6 +827,31 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
         CALC_FOOTER,
         `${allPhrases ? `Top phrase: “${allPhrases.phrase}” ×${allPhrases.count}. ` : ""}${emojiBody(allEmojisTop)}`,
       ),
+      ...(allEmojisTop.length
+        ? [
+            metricsSlide(
+              "Group Emoji Language · Calculated", "The group’s visual language",
+              topEmojis(msgs.map((m) => m.text), 6).map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })),
+              CALC_FOOTER,
+              `Top emoji sender: ${[...members.values()].sort((a, b) => b.emoji - a.emoji)[0]?.name ?? "—"}.`,
+            ),
+          ]
+        : []),
+      metricsSlide("Group Media & Voice Notes · Calculated", "More than words", [
+        { label: "Media messages total", value: fmtInt(mediaTypeCounts(msgs).total) },
+        { label: "Voice notes", value: fmtInt(mediaTypeCounts(msgs).voice) },
+        { label: "Images + videos", value: fmtInt(mediaTypeCounts(msgs).images + mediaTypeCounts(msgs).videos) },
+        { label: "Stickers (yours)", value: fmtInt(mediaTypeCounts(self).stickers) },
+        { label: "Top media sender", value: `${[...members.values()].sort((a, b) => b.media - a.media)[0]?.name ?? "—"} · ${fmtInt([...members.values()].sort((a, b) => b.media - a.media)[0]?.media ?? 0)}` },
+        { label: "Your media messages", value: fmtInt(selfStat?.media ?? 0) },
+      ], CALC_FOOTER, "Counts are export placeholders — media files are not needed."),
+      metricsSlide("Longest Group Conversations · Calculated", "Sessions that ran long", [
+        { label: "Longest session", value: longestSession ? truncate(`${fmtInt(longestSession.count)} msgs · from ${dateLabel(longestSession.start)}`, 38) : "—" },
+        { label: "Sessions (12h+ gaps)", value: fmtInt(totalSessionsAll) },
+        { label: "Avg messages / session", value: totalSessionsAll ? (msgs.length / totalSessionsAll).toFixed(1) : "—" },
+        { label: "Busiest day", value: busiestDayDate ? `${dateLabel(busiestDayDate)} · ${busiestDayKey ? fmtInt(busiestDayKey[1]) : 0} msgs` : "—" },
+        { label: "Longest daily streak", value: `${streak} days` },
+      ], CALC_FOOTER, "A session ends after 12+ hours of silence in this group."),
     );
     if (moments.length) slides.push(momentsSlide("Funny Group Moments · From the chat", "Funniest group moments", moments));
     slides.push(
@@ -1470,6 +1629,40 @@ export function buildOpayWrapped(parsed: ParsedOpay, template: CategoryMock): Ca
       { label: "Transfers received", value: formatNaira(transfersReceivedTotal) },
       { label: "Merchant payments", value: formatNaira(merchantTotal) },
     ], CALC_FOOTER, "Credits are money received — not automatically salary or earnings. Failed/pending/reversed are excluded above."),
+    metricsSlide("Largest Transactions · Calculated", "Your biggest money moments", [
+      ...[...successful]
+        .sort((a, b) => Math.max(b.debit, b.credit) - Math.max(a.debit, a.credit))
+        .slice(0, 3)
+        .map((t, i) => ({
+          label: `#${i + 1} ${formatNaira(Math.max(t.debit, t.credit))} ${t.debit > 0 ? "out" : "in"}`,
+          value: recencyLabel(t.date),
+        })),
+      { label: "Largest debit", value: largestDebit ? `${formatNaira(largestDebit.debit)} · ${recencyLabel(largestDebit.date)}` : "—" },
+      { label: "Largest credit", value: largestCredit ? `${formatNaira(largestCredit.credit)} · ${recencyLabel(largestCredit.date)}` : "—" },
+    ], CALC_FOOTER, "Successful transactions only. Narrations and recipient names are not shown on this card."),
+    metricsSlide("Airtime & Data · Calculated", "Staying connected", [
+      { label: "Airtime total", value: formatNaira(debitByCat.get("Airtime") ?? 0) },
+      { label: "Airtime purchases", value: fmtInt(debitCountByCat.get("Airtime") ?? 0) },
+      { label: "Data total", value: formatNaira(debitByCat.get("Data") ?? 0) },
+      { label: "Data purchases", value: fmtInt(debitCountByCat.get("Data") ?? 0) },
+      { label: "Combined share of outgoings", value: `${totalDebit ? Math.round((((debitByCat.get("Airtime") ?? 0) + (debitByCat.get("Data") ?? 0)) / totalDebit) * 100) : 0}%` },
+      {
+        label: "Most active airtime/data month",
+        value: (() => {
+          const subset = debitTxs.filter((t) => t.date && ["Airtime", "Data"].includes(classifyOpayCategory(t)));
+          const top = subset.length ? topBy(subset, (t) => monthKey(t.date!)) : null;
+          return top ? monthKeyToLabel(top.key) : "—";
+        })(),
+      },
+    ]),
+    metricsSlide("Merchants & Subscriptions · Calculated", "Everyday payments", [
+      { label: "Merchant payments total", value: formatNaira(merchantTotal) },
+      { label: "Merchant transactions", value: fmtInt(debitCountByCat.get("Merchant payments") ?? 0) },
+      { label: "Top merchant (by amount)", value: truncate(groupByCounterparty(debitTxs.filter((t) => classifyOpayCategory(t) === "Merchant payments"), (t) => t.debit)[0]?.label ?? "—", 30) },
+      { label: "Distinct merchants", value: fmtInt(new Set(debitTxs.filter((t) => classifyOpayCategory(t) === "Merchant payments" && t.counterparty).map((t) => t.counterparty)).size) },
+      { label: "Subscriptions total", value: formatNaira(debitByCat.get("Subscriptions") ?? 0) },
+      { label: "Subscription transactions", value: fmtInt(debitCountByCat.get("Subscriptions") ?? 0) },
+    ], CALC_FOOTER, "Merchant names come from your statement’s counterparty/description and stay on your device here."),
     metricsSlide("OPay Timeline · Calculated", "Your money timeline", [
       { label: "Coverage", value: truncate(coverage, 34) },
       { label: "Most active month", value: byMonthCount ? monthKeyToLabel(byMonthCount.key) : "—" },

@@ -159,9 +159,28 @@ export function parseOpayRows(inputRows: unknown[][]): ParsedOpay {
     }
   }
   if (headerIndex < 0) {
-    throw new Error(
-      "Could not find a transaction header row (Date, Description/Narration, Debit, Credit…). Export the OPay statement as CSV/XLSX with headers, then try again.",
-    );
+    // Some OPay XLSX exports have NO header row at all — data starts at row 1 with the fixed
+    // column order: [datetime, date, narration/type, debit, credit, balance, channel, reference].
+    // Only use that mapping when the column signature strongly matches, so unrelated sheets still error clearly.
+    const sample = rows.slice(0, 500);
+    const isNumCell = (v: unknown) => {
+      const s = String(v ?? "").trim();
+      // OPay exports use a dash placeholder ("-") for the empty side of Debit/Credit.
+      return s === "" || ["-", "--", "–", "—", "n/a", "na", "null"].includes(s.toLowerCase()) || /^-?[\d,]+(\.\d+)?$/.test(s);
+    };
+    const dateOk = sample.filter((r) => parseDateFlexible(r[0]) !== null).length;
+    const descOk = sample.filter((r) => String(r[2] ?? "").trim().length > 0).length;
+    const moneyOk = sample.filter((r) => isNumCell(r[3]) && isNumCell(r[4]) && isNumCell(r[5])).length;
+    const xorOk = sample.filter((r) => (parseAmount(r[3]) > 0) !== (parseAmount(r[4]) > 0)).length;
+    const n = Math.max(sample.length, 1);
+    if (sample.length >= 5 && dateOk / n >= 0.9 && descOk / n >= 0.8 && moneyOk / n >= 0.9 && xorOk / n >= 0.8) {
+      header = ["date", "date", "description", "debit", "credit", "balance", "channel", "reference"];
+      headerIndex = -1;
+    } else {
+      throw new Error(
+        "Could not find a transaction header row (Date, Description/Narration, Debit, Credit…). Export the OPay statement as CSV/XLSX with headers, then try again.",
+      );
+    }
   }
 
   const col = (...needles: string[]) =>

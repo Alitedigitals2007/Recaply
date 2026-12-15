@@ -5,7 +5,7 @@ Design prototype built from [`wrapped-platform-specification.md`](./wrapped-plat
 ## What this is
 
 - Landing page with a picker for all 3 categories: WhatsApp Wrapped, OPay Wrapped, AI Wrapped
-- Mobile vertical story per category — all 10 cards: Opening → At a Glance → Numbers → Top Ranking → Funny Moments → Achievements → Personality → Biggest Highlight → Year in One Paragraph → Closing. Funny/Achievement cards only appear when the real data earns them (no empty cards)
+- Mobile vertical story per category — Full WhatsApp / Chat / Group / OPay have ~17 cards each, AI has its full expanded set (20+). Flow: **Select type → Instructions (simple) → Upload → Story page**. Funny/Achievement cards only appear when the real data earns them (no empty cards)
 - **PNG download on every card** (⭳ button) and **generative music** per category (♪ button, original WebAudio loops — no copyrighted audio; starts only on tap)
 - Animation: **Motion** (story/UI), **GSAP** (count-up numbers), **React Three Fiber + Drei** (lazy-loaded 3D closing card)
 - **Step R1 — real local parsers:** in-app “Get your data” instructions for each category, plus
