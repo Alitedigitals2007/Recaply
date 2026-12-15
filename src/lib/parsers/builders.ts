@@ -386,7 +386,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
     if (score < 3 || !next.text.trim() || SENSITIVE_RE.test(next.text)) continue;
     momentCandidates.push({
       score,
-      text: `${dateLabel(m.date)} · “${truncate(text, 120)}” — ${m.sender} · followed within minutes by “${truncate(next.text, 80)}”`,
+      text: `${dateLabel(m.date)} · “${truncate(text, 95)}” — ${m.sender} · followed within minutes by “${truncate(next.text, 60)}”`,
     });
   }
   const moments = momentCandidates
@@ -548,7 +548,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
   if (subtype === "chat") {
     const longestFor = (sender: string) => {
       const mine = msgs.filter((m) => m.sender === sender && !m.media && !SENSITIVE_RE.test(m.text)).sort((a, b) => wordCount(b.text) - wordCount(a.text))[0];
-      return mine ? { sender, text: truncate(mine.text, 160), words: wordCount(mine.text), date: dateLabel(mine.date) } : null;
+      return mine ? { sender, text: truncate(mine.text, 115), words: wordCount(mine.text), date: dateLabel(mine.date) } : null;
     };
     for (const cand of [longestFor(selfName), longestFor(otherName)]) {
       if (cand && cand.words >= 15) memorable.push(`${cand.date} · “${cand.text}” — ${cand.sender}’s longest message (${cand.words} words)`);
@@ -623,12 +623,18 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
       ),
       ...(selfEmojisTop.length
         ? [
-            metricsSlide(
-              "Emoji Language · Calculated", "Your emoji signature",
-              topEmojis(self.map((m) => m.text), 6).map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })),
-              CALC_FOOTER,
-              `You used ${fmtInt(selfEmoji)} emojis in total across these chats.`,
-            ),
+            {
+              kind: "emojis" as const,
+              eyebrow: "Emoji Language · Calculated",
+              title: "Your emoji signature",
+              ranks: topEmojis(self.map((m) => m.text), 6).map((e, _i, arr) => ({
+                label: e.emoji,
+                value: `×${fmtInt(e.count)}`,
+                percent: arr[0] ? Math.round((e.count / arr[0].count) * 100) : 0,
+              })),
+              body: `You used ${fmtInt(selfEmoji)} emojis in total across these chats.`,
+              footnote: CALC_FOOTER,
+            },
           ]
         : []),
       metricsSlide("Media & Voice Notes · Excluded placeholders", "Left out of every count", [
@@ -716,7 +722,20 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
         `${allPhrases ? `Top combined phrase: “${allPhrases.phrase}” ×${allPhrases.count}. ` : ""}Both sides’ words, stop-words filtered.`,
       ),
       ...(allEmojisTop.length
-        ? [metricsSlide("Our Emojis · Calculated", "The chat’s visual language", allEmojisTop.map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })), CALC_FOOTER, `You: ${fmtInt(selfEmoji)} emojis · ${otherName}: ${fmtInt(otherStat?.emoji ?? 0)}.`)]
+        ? [
+            {
+              kind: "emojis" as const,
+              eyebrow: "Our Emojis · Calculated",
+              title: "The chat’s visual language",
+              ranks: allEmojisTop.map((e) => ({
+                label: e.emoji,
+                value: `×${fmtInt(e.count)}`,
+                percent: allEmojisTop[0] ? Math.round((e.count / allEmojisTop[0].count) * 100) : 0,
+              })),
+              body: `You: ${fmtInt(selfEmoji)} emojis · ${otherName}: ${fmtInt(otherStat?.emoji ?? 0)}.`,
+              footnote: CALC_FOOTER,
+            },
+          ]
         : []),
       metricsSlide("Media & Voice Notes · Excluded placeholders", "Left out of every count", [
         { label: `Your media excluded`, value: `${fmtInt(selfStat?.media ?? 0)} (${self.length + (selfStat?.media ?? 0) > 0 ? Math.round(((selfStat?.media ?? 0) / (self.length + (selfStat?.media ?? 0))) * 100) : 0}% of your exported items)` },
@@ -842,12 +861,18 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
       ),
       ...(allEmojisTop.length
         ? [
-            metricsSlide(
-              "Group Emoji Language · Calculated", "The group’s visual language",
-              topEmojis(msgs.map((m) => m.text), 6).map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })),
-              CALC_FOOTER,
-              `Top emoji sender: ${[...members.values()].sort((a, b) => b.emoji - a.emoji)[0]?.name ?? "—"}.`,
-            ),
+            {
+              kind: "emojis" as const,
+              eyebrow: "Group Emoji Language · Calculated",
+              title: "The group’s visual language",
+              ranks: topEmojis(msgs.map((m) => m.text), 6).map((e, _i, arr) => ({
+                label: e.emoji,
+                value: `×${fmtInt(e.count)}`,
+                percent: arr[0] ? Math.round((e.count / arr[0].count) * 100) : 0,
+              })),
+              body: `Top emoji sender: ${[...members.values()].sort((a, b) => b.emoji - a.emoji)[0]?.name ?? "—"}.`,
+              footnote: CALC_FOOTER,
+            },
           ]
         : []),
       metricsSlide("Group Media & Voice Notes · Excluded placeholders", "Left out of every count", [

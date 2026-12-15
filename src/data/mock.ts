@@ -11,6 +11,7 @@ export type SlideKind =
   | "personality"
   | "highlight"
   | "summary"
+  | "emojis"
   | "closing";
 
 export interface MockStat {

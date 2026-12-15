@@ -51,6 +51,7 @@ const KIND_GHOST: Record<MockSlide["kind"], string> = {
   personality: "You",
   highlight: "Peak",
   summary: "Story",
+  emojis: "Emoji",
   closing: "2026",
 };
 
@@ -95,7 +96,7 @@ function Decor({ id, accent }: { id: CategoryMock["id"]; accent: string }) {
 function SlideBody({ slide, category, index }: { slide: MockSlide; category: CategoryMock; index: number }) {
   if (slide.kind === "opening") {
     return (
-      <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
+      <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-14 pb-8">
         <Decor id={category.id} accent={category.accent} />
         <motion.span
           initial={{ opacity: 0, rotate: -10, scale: 0.8 }}
@@ -185,9 +186,9 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
     );
   }
 
-  if (slide.kind === "moments" && slide.moments?.length) {
+  if (slide.kind === "emojis" && slide.ranks?.length) {
     return (
-      <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
+      <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-14 pb-8">
         <Decor id={category.id} accent={category.accent} />
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
           {slide.eyebrow}
@@ -195,19 +196,68 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className={`font-display z-10 mt-3 ${fitHeading(slide.title)} leading-[1.0] font-black tracking-tight break-words text-white uppercase`}>
           {slide.title}
         </motion.h2>
-        <div className="z-10 mt-7 space-y-4">
-          {slide.moments.slice(0, 3).map((moment, i) => (
-            <motion.blockquote
-              key={i}
-              initial={{ opacity: 0, y: 24, rotate: i % 2 ? 1.5 : -1.5 }}
-              animate={{ opacity: 1, y: 0, rotate: i % 2 ? 1 : -1 }}
-              transition={{ delay: 0.18 + i * 0.14, type: "spring", stiffness: 130, damping: 18 }}
-              className="rounded-3xl border border-white/20 bg-white/12 p-5 shadow-xl backdrop-blur-sm"
+        <div className="z-10 mt-7 grid grid-cols-3 gap-3">
+          {slide.ranks.map((rank, i) => (
+            <motion.div
+              key={rank.label + i}
+              initial={{ opacity: 0, scale: 0.7, rotate: i % 2 ? -4 : 4 }}
+              animate={{ opacity: 1, scale: 1, rotate: i % 2 ? -2 : 2 }}
+              transition={{ delay: 0.15 + i * 0.08, type: "spring", stiffness: 160, damping: 15 }}
+              className="flex flex-col items-center gap-1.5 rounded-3xl border border-white/15 bg-white/10 px-2 py-4 shadow-lg backdrop-blur-sm"
             >
-              <span aria-hidden className="font-display block text-3xl leading-none" style={{ color: category.accent }}>❝</span>
-              <p className="mt-2 text-[15px] leading-relaxed text-white/90 italic">{moment}</p>
-            </motion.blockquote>
+              <span aria-hidden className="text-[42px] leading-none">
+                {rank.label}
+              </span>
+              <span className="font-display text-[13px] font-black" style={{ color: category.accent }}>
+                {rank.value}
+              </span>
+            </motion.div>
           ))}
+        </div>
+        {slide.body ? (
+          <p className="z-10 mt-5 text-center text-[13px] leading-relaxed text-white/65">{slide.body}</p>
+        ) : null}
+        <p className="z-10 mt-auto pt-6 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
+      </div>
+    );
+  }
+
+  if (slide.kind === "moments" && slide.moments?.length) {
+    return (
+      <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-14 pb-8">
+        <Decor id={category.id} accent={category.accent} />
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
+          {slide.eyebrow}
+        </motion.p>
+        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className={`font-display z-10 mt-3 ${fitHeading(slide.title)} leading-[1.0] font-black tracking-tight break-words text-white uppercase`}>
+          {slide.title}
+        </motion.h2>
+        <div className="z-10 mt-6 space-y-3">
+          {slide.moments.slice(0, 3).map((moment, i) => {
+            const sep = moment.indexOf(" · ");
+            const head = sep > 0 ? moment.slice(0, sep) : "";
+            const hasDate = /^\d{1,2} \w+ \d{4}$/.test(head.trim());
+            const displayText = hasDate ? moment.slice(sep + 3) : moment;
+            return (
+              <motion.blockquote
+                key={i}
+                initial={{ opacity: 0, y: 24, rotate: i % 2 ? 1.5 : -1.5 }}
+                animate={{ opacity: 1, y: 0, rotate: i % 2 ? 1 : -1 }}
+                transition={{ delay: 0.18 + i * 0.14, type: "spring", stiffness: 130, damping: 18 }}
+                className="rounded-3xl border border-white/20 bg-white/12 p-4 shadow-xl backdrop-blur-sm"
+              >
+                <span aria-hidden className="font-display inline-block align-middle text-2xl leading-none" style={{ color: category.accent }}>❝</span>
+                {hasDate ? (
+                  <span className="font-display ml-2 inline-block -rotate-1 rounded-full px-3 py-1 align-middle text-[10px] font-black tracking-widest text-black uppercase shadow" style={{ background: category.accent }}>
+                    📅 {head}
+                  </span>
+                ) : null}
+                <p className="mt-2 text-[13.5px] leading-snug break-words text-white/90 italic">
+                  {hasDate ? displayText : moment}
+                </p>
+              </motion.blockquote>
+            );
+          })}
         </div>
         <p className="z-10 mt-auto pt-6 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
       </div>
@@ -217,7 +267,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
   if (slide.kind === "achievements" && slide.achievements?.length) {
     const shown = slide.achievements.slice(0, 6);
     return (
-      <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
+      <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-14 pb-8">
         <Decor id={category.id} accent={category.accent} />
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
           {slide.eyebrow}
@@ -228,20 +278,20 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         <span className="z-10 mt-4 inline-flex w-fit -rotate-2 rounded-full px-3.5 py-1.5 text-[11px] font-black tracking-widest text-black uppercase shadow-lg" style={{ background: category.accent }}>
           ★ {slide.achievements.length} earned — evidence shown
         </span>
-        <div className="z-10 mt-6 space-y-3">
+        <div className="z-10 mt-5 space-y-2.5">
           {shown.map((badge, i) => (
             <motion.div
               key={badge.title}
               initial={{ opacity: 0, x: -22 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.16 + i * 0.1, type: "spring", stiffness: 130, damping: 19 }}
-              className="flex items-start gap-3.5 rounded-2xl border-2 border-dashed bg-black/35 p-4 backdrop-blur-sm"
+              transition={{ delay: 0.16 + i * 0.08, type: "spring", stiffness: 130, damping: 19 }}
+              className="flex items-start gap-3 rounded-2xl border-2 border-dashed bg-black/35 p-3 backdrop-blur-sm"
               style={{ borderColor: category.accent }}
             >
-              <span aria-hidden className="font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg text-black" style={{ background: category.accent }}>✳</span>
+              <span aria-hidden className="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base text-black" style={{ background: category.accent }}>✳</span>
               <div className="min-w-0">
-                <p className="font-display text-[16px] font-black tracking-tight text-white uppercase">{badge.title}</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-white/65">{badge.body}</p>
+                <p className="font-display text-[15px] leading-tight font-black tracking-tight break-words text-white uppercase">{badge.title}</p>
+                <p className="mt-0.5 text-[12px] leading-snug break-words text-white/65">{badge.body}</p>
               </div>
             </motion.div>
           ))}
@@ -256,7 +306,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
 
   if (slide.kind === "highlight") {
     return (
-      <div className="relative flex h-full flex-col items-center px-6 pt-16 pb-8 text-center">
+      <div className="nice-scroll relative flex h-full flex-col overflow-y-auto items-center px-6 pt-16 pb-8 text-center">
         <Decor id={category.id} accent={category.accent} />
         <div aria-hidden className="rays animate-spin-slow absolute top-40 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full" />
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
@@ -280,7 +330,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
 
   if (slide.kind === "summary") {
     return (
-      <div className="relative flex h-full flex-col px-6 pt-16 pb-8">
+      <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-16 pb-8">
         <Decor id={category.id} accent={category.accent} />
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
           {slide.eyebrow}
@@ -300,7 +350,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
   }
 
   return (
-    <div className="relative flex h-full flex-col px-6 pt-14 pb-8" data-slide-index={index}>
+    <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-14 pb-8" data-slide-index={index}>
       <Decor id={category.id} accent={category.accent} />
       <span
         aria-hidden
@@ -389,18 +439,18 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
       ) : null}
 
       {slide.ranks ? (
-        <div className={`z-10 mt-7 ${(slide.ranks?.length ?? 0) > 5 ? "space-y-2" : "space-y-3.5"}`}>
+        <div className={`z-10 ${(slide.ranks?.length ?? 0) > 5 ? "mt-5 space-y-1.5" : "mt-7 space-y-3.5"}`}>
           {slide.ranks.map((rank, i) => (
             <motion.div
               key={rank.label}
               initial={{ opacity: 0, x: -24 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.15 + i * 0.06, type: "spring", stiffness: 130, damping: 19 }}
-              className={`rounded-2xl border border-white/12 bg-black/25 backdrop-blur-sm ${(slide.ranks?.length ?? 0) > 5 ? "p-3" : "p-3.5"}`}
+              className={`rounded-2xl border border-white/12 bg-black/25 backdrop-blur-sm ${(slide.ranks?.length ?? 0) > 5 ? "p-2.5" : "p-3.5"}`}
             >
               <div className="flex items-center gap-3">
                 <span
-                  className={`font-display w-8 shrink-0 font-black italic ${(slide.ranks?.length ?? 0) > 5 ? "text-xl" : "text-2xl"}`}
+                  className={`font-display shrink-0 font-black italic ${(slide.ranks?.length ?? 0) > 5 ? "w-6 text-lg" : "w-8 text-2xl"}`}
                   style={{ color: category.accent }}
                 >
                   {i + 1}
@@ -412,7 +462,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
                       {rank.value}
                     </p>
                   </div>
-                  <div className={`mt-2 overflow-hidden rounded-full bg-white/12 ${(slide.ranks?.length ?? 0) > 5 ? "h-2" : "h-3"}`}>
+                  <div className={`mt-1.5 overflow-hidden rounded-full bg-white/12 ${(slide.ranks?.length ?? 0) > 5 ? "h-1.5" : "h-3"}`}>
                     <motion.div
                       className="h-full rounded-full"
                       style={{ background: `linear-gradient(90deg, ${category.accent}, rgba(255,255,255,0.85))` }}
@@ -597,7 +647,7 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
   return (
     <section
       aria-label={`${category.name} prototype story`}
-      className="relative flex h-full flex-col overflow-hidden text-white"
+      className="nice-scroll relative flex h-full flex-col overflow-y-auto overflow-hidden text-white"
       style={{ background: category.gradient }}
       onTouchStart={(e) => {
         touchX.current = e.touches[0].clientX;
