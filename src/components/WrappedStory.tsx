@@ -24,6 +24,23 @@ const slideVariants = {
   exit: (dir: number) => ({ opacity: 0, x: -56 * dir, scale: 0.97 }),
 };
 
+/** Display-size classes that shrink as titles grow, so long names always fit the card. */
+function fitDisplay(text: string): string {
+  const len = text.trim().length;
+  if (len <= 10) return "text-[54px]";
+  if (len <= 18) return "text-[42px]";
+  if (len <= 28) return "text-[32px]";
+  if (len <= 42) return "text-[26px]";
+  return "text-[22px]";
+}
+function fitHeading(text: string): string {
+  const len = text.trim().length;
+  if (len <= 14) return "text-[34px]";
+  if (len <= 24) return "text-[28px]";
+  if (len <= 38) return "text-[24px]";
+  return "text-[20px]";
+}
+
 const KIND_GHOST: Record<MockSlide["kind"], string> = {
   opening: "2026",
   glance: "2026",
@@ -93,7 +110,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
           initial={{ opacity: 0, y: 26 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.12, type: "spring", stiffness: 110, damping: 17 }}
-          className="font-display z-10 mt-6 text-[54px] leading-[0.92] font-black tracking-tight text-white uppercase"
+          className={`font-display z-10 mt-6 ${fitDisplay(slide.title)} leading-[0.95] font-black tracking-tight break-words text-white uppercase`}
         >
           {slide.title}
         </motion.h2>
@@ -147,7 +164,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
               <p className="text-[10px] font-black tracking-[0.3em] text-white/75 uppercase">{category.name}</p>
               <p className="font-display text-stroke mt-1 text-5xl font-black tracking-tight">2026</p>
               <p
-                className="mt-2 inline-block -rotate-2 rounded-full px-3.5 py-1.5 text-[12px] font-black tracking-wide text-black uppercase shadow-lg"
+                className="mt-2 inline-block max-w-[230px] -rotate-2 rounded-full px-3.5 py-1.5 text-center text-[12px] leading-tight font-black tracking-wide break-words text-black uppercase shadow-lg"
                 style={{ background: category.accent }}
               >
                 {personality}
@@ -175,7 +192,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
           {slide.eyebrow}
         </motion.p>
-        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className="font-display z-10 mt-3 text-[32px] leading-[0.98] font-black tracking-tight text-white uppercase">
+        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className={`font-display z-10 mt-3 ${fitHeading(slide.title)} leading-[1.0] font-black tracking-tight break-words text-white uppercase`}>
           {slide.title}
         </motion.h2>
         <div className="z-10 mt-7 space-y-4">
@@ -205,7 +222,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
           {slide.eyebrow}
         </motion.p>
-        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className="font-display z-10 mt-3 text-[32px] leading-[0.98] font-black tracking-tight text-white uppercase">
+        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className={`font-display z-10 mt-3 ${fitHeading(slide.title)} leading-[1.0] font-black tracking-tight break-words text-white uppercase`}>
           {slide.title}
         </motion.h2>
         <span className="z-10 mt-4 inline-flex w-fit -rotate-2 rounded-full px-3.5 py-1.5 text-[11px] font-black tracking-widest text-black uppercase shadow-lg" style={{ background: category.accent }}>
@@ -245,7 +262,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
           {slide.eyebrow}
         </motion.p>
-        <motion.h2 initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12, type: "spring", stiffness: 120, damping: 17 }} className="font-display z-10 mt-4 max-w-sm text-[38px] leading-[0.98] font-black tracking-tight text-white uppercase">
+        <motion.h2 initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12, type: "spring", stiffness: 120, damping: 17 }} className={`font-display z-10 mt-4 max-w-sm ${fitDisplay(slide.title)} leading-[0.98] font-black tracking-tight break-words text-white uppercase`}>
           {slide.title}
         </motion.h2>
         {slide.highlightValue ? (
@@ -271,7 +288,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         <motion.span aria-hidden initial={{ opacity: 0, rotate: -12 }} animate={{ opacity: 1, rotate: 0 }} transition={{ delay: 0.1 }} className="font-display z-10 mt-2 block text-7xl leading-none" style={{ color: category.accent }}>
           ❝
         </motion.span>
-        <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="font-display z-10 mt-1 text-[28px] leading-[1.02] font-black tracking-tight text-white uppercase">
+        <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className={`font-display z-10 mt-1 ${fitHeading(slide.title)} leading-[1.02] font-black tracking-tight break-words text-white uppercase`}>
           {slide.title}
         </motion.h2>
         <motion.p initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24 }} className="z-10 mt-6 rounded-3xl border border-white/15 bg-white/10 p-5 text-[16.5px] leading-relaxed text-white/90 italic backdrop-blur-sm">
@@ -304,7 +321,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.12, type: "spring", stiffness: 120, damping: 18 }}
-        className="font-display z-10 mt-3 text-[34px] leading-[0.98] font-black tracking-tight text-white uppercase"
+        className={`font-display z-10 mt-3 ${fitHeading(slide.title)} leading-[1.0] font-black tracking-tight break-words text-white uppercase`}
       >
         {slide.title}
       </motion.h2>
@@ -359,8 +376,11 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
               transition={{ delay: 0.22 + i * 0.07 }}
               className="flex items-center justify-between gap-4 px-5 py-3.5"
             >
-              <p className="text-[12px] font-bold tracking-[0.12em] text-white/60 uppercase">{metric.label}</p>
-              <p className="font-display shrink-0 text-[17px] font-black tracking-tight" style={{ color: category.accent }}>
+              <p className="text-[12px] leading-snug font-bold tracking-[0.12em] break-words text-white/60 uppercase">{metric.label}</p>
+              <p
+                className={`font-display shrink-0 font-black tracking-tight break-words ${metric.value.length > 18 ? "text-[13.5px]" : "text-[17px]"}`}
+                style={{ color: category.accent }}
+              >
                 {metric.value}
               </p>
             </motion.div>
@@ -387,8 +407,8 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-[15px] font-bold text-white">{rank.label}</p>
-                    <p className="shrink-0 text-[12px] font-black whitespace-nowrap" style={{ color: category.accent }}>
+                    <p className={`leading-tight font-bold break-words text-white ${rank.label.length > 22 ? "text-[12.5px]" : "text-[15px]"}`}>{rank.label}</p>
+                    <p className={`shrink-0 font-black ${rank.value.length > 16 ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: category.accent }}>
                       {rank.value}
                     </p>
                   </div>
@@ -645,7 +665,7 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="h-full"
           >
-            <div ref={slideCaptureRef} className="relative h-full w-full overflow-hidden" style={{ background: category.gradient }}>
+            <div ref={slideCaptureRef} data-fit className="relative h-full w-full overflow-hidden" style={{ background: category.gradient }}>
               <SlideBody slide={slide} category={category} index={index} />
             </div>
           </motion.div>

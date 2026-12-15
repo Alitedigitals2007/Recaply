@@ -769,7 +769,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
     if (activeDays >= 100) milestones.push({ title: "100-day club", body: `${fmtInt(activeDays)} active days and counting in this export.` });
 
     slides.push(
-      { kind: "opening", eyebrow: "Group Chat Wrapped", title: truncate(chatName, 40), body: openingBody, footnote: CALC_FOOTER },
+      { kind: "opening", eyebrow: "Group Chat Wrapped", title: truncate(chatName, 64), body: openingBody, footnote: CALC_FOOTER },
       {
         kind: "glance", eyebrow: "Group Overview · Calculated", title: "The group, in numbers.",
         stats: [
@@ -1328,8 +1328,8 @@ export function buildAiWrapped(parsed: ParsedChatGpt, template: CategoryMock): C
       { label: "Projects initiated", value: fmtInt(initiatedConvs.size) },
       { label: "Actively developed (4+ prompts)", value: fmtInt(activelyDevConvs) },
       { label: "“Completed” discussed by you", value: fmtInt(completedStatements) },
-      { label: "Most discussed project", value: mostDiscussedProject ? truncate(mostDiscussedProject.title, 30) : "—" },
-      { label: "Longest-running project", value: longestRunning ? truncate(`${longestRunning.title} · ${longestRunning.days}d`, 34) : "—" },
+      { label: "Most discussed project", value: mostDiscussedProject ? truncate(mostDiscussedProject.title, 44) : "—" },
+      { label: "Longest-running project", value: longestRunning ? truncate(`${longestRunning.title} · ${longestRunning.days}d`, 48) : "—" },
     ], CALC_FOOTER, "“Completed” counts your own words like finished/launched — a conversation about finishing is not proof a project actually completed."),
   ];
 
@@ -1581,7 +1581,7 @@ export function buildOpayWrapped(parsed: ParsedOpay, template: CategoryMock): Ca
       ranksSlide(
         "Top Senders · Calculated from your statement",
         "Who sent you money",
-        senders.slice(0, 5).map((s) => ({ label: truncate(s.label, 30), value: `${formatNaira(s.amount)} · ×${s.count}`, percent: senders[0] ? Math.round((s.amount / senders[0].amount) * 100) : 0 })),
+        senders.slice(0, 5).map((s) => ({ label: truncate(s.label, 44), value: `${formatNaira(s.amount)} · ×${s.count}`, percent: senders[0] ? Math.round((s.amount / senders[0].amount) * 100) : 0 })),
         CALC_FOOTER,
         topSenderByFreq ? `Most frequent sender: ${truncate(topSenderByFreq.label, 30)} (${topSenderByFreq.count} transfers). Names are from your own statement and stay on your device here.` : undefined,
       ),
@@ -1592,7 +1592,7 @@ export function buildOpayWrapped(parsed: ParsedOpay, template: CategoryMock): Ca
       ranksSlide(
         "Top Receivers · Calculated from your statement",
         "Who you paid most",
-        receivers.slice(0, 5).map((s) => ({ label: truncate(s.label, 30), value: `${formatNaira(s.amount)} · ×${s.count}`, percent: receivers[0] ? Math.round((s.amount / receivers[0].amount) * 100) : 0 })),
+        receivers.slice(0, 5).map((s) => ({ label: truncate(s.label, 44), value: `${formatNaira(s.amount)} · ×${s.count}`, percent: receivers[0] ? Math.round((s.amount / receivers[0].amount) * 100) : 0 })),
         CALC_FOOTER,
         topReceiverByFreq ? `Most frequent receiver: ${truncate(topReceiverByFreq.label, 30)} (${topReceiverByFreq.count} payments).` : undefined,
       ),

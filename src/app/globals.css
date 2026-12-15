@@ -27,6 +27,15 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* Story cards: let long names/words wrap inside the card instead of overflowing */
+[data-fit] * {
+  overflow-wrap: anywhere;
+}
+[data-fit] p,
+[data-fit] h2 {
+  min-width: 0;
+}
+
 /* film grain over everything — kills the flat “template” feel */
 .noise::after {
   content: "";
