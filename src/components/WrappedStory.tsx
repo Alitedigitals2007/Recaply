@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import CountUp from "./CountUp";
+import { createMusicEngine, type MusicEngine } from "@/lib/music/engine";
 import type { CategoryMock, MockSlide } from "@/data/mock";
 
 const CoverCanvas = dynamic(() => import("./CoverCanvas"), {
@@ -25,9 +26,14 @@ const slideVariants = {
 
 const KIND_GHOST: Record<MockSlide["kind"], string> = {
   opening: "2026",
+  glance: "2026",
   numbers: "Numbers",
   top: "Top",
+  moments: "Funny",
+  achievements: "Badges",
   personality: "You",
+  highlight: "Peak",
+  summary: "Story",
   closing: "2026",
 };
 
@@ -162,6 +168,120 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
     );
   }
 
+  if (slide.kind === "moments" && slide.moments?.length) {
+    return (
+      <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
+        <Decor id={category.id} accent={category.accent} />
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
+          {slide.eyebrow}
+        </motion.p>
+        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className="font-display z-10 mt-3 text-[32px] leading-[0.98] font-black tracking-tight text-white uppercase">
+          {slide.title}
+        </motion.h2>
+        <div className="z-10 mt-7 space-y-4">
+          {slide.moments.slice(0, 3).map((moment, i) => (
+            <motion.blockquote
+              key={i}
+              initial={{ opacity: 0, y: 24, rotate: i % 2 ? 1.5 : -1.5 }}
+              animate={{ opacity: 1, y: 0, rotate: i % 2 ? 1 : -1 }}
+              transition={{ delay: 0.18 + i * 0.14, type: "spring", stiffness: 130, damping: 18 }}
+              className="rounded-3xl border border-white/20 bg-white/12 p-5 shadow-xl backdrop-blur-sm"
+            >
+              <span aria-hidden className="font-display block text-3xl leading-none" style={{ color: category.accent }}>❝</span>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/90 italic">{moment}</p>
+            </motion.blockquote>
+          ))}
+        </div>
+        <p className="z-10 mt-auto pt-6 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
+      </div>
+    );
+  }
+
+  if (slide.kind === "achievements" && slide.achievements?.length) {
+    const shown = slide.achievements.slice(0, 4);
+    return (
+      <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
+        <Decor id={category.id} accent={category.accent} />
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
+          {slide.eyebrow}
+        </motion.p>
+        <motion.h2 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, type: "spring", stiffness: 120, damping: 18 }} className="font-display z-10 mt-3 text-[32px] leading-[0.98] font-black tracking-tight text-white uppercase">
+          {slide.title}
+        </motion.h2>
+        <span className="z-10 mt-4 inline-flex w-fit -rotate-2 rounded-full px-3.5 py-1.5 text-[11px] font-black tracking-widest text-black uppercase shadow-lg" style={{ background: category.accent }}>
+          ★ {slide.achievements.length} earned — evidence shown
+        </span>
+        <div className="z-10 mt-6 space-y-3">
+          {shown.map((badge, i) => (
+            <motion.div
+              key={badge.title}
+              initial={{ opacity: 0, x: -22 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.16 + i * 0.1, type: "spring", stiffness: 130, damping: 19 }}
+              className="flex items-start gap-3.5 rounded-2xl border-2 border-dashed bg-black/35 p-4 backdrop-blur-sm"
+              style={{ borderColor: category.accent }}
+            >
+              <span aria-hidden className="font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg text-black" style={{ background: category.accent }}>✳</span>
+              <div className="min-w-0">
+                <p className="font-display text-[16px] font-black tracking-tight text-white uppercase">{badge.title}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-white/65">{badge.body}</p>
+              </div>
+            </motion.div>
+          ))}
+          {slide.achievements.length > shown.length ? (
+            <p className="text-[12px] font-semibold text-white/55">+ {slide.achievements.length - shown.length} more badge(s) in your full report (later step).</p>
+          ) : null}
+        </div>
+        <p className="z-10 mt-auto pt-6 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
+      </div>
+    );
+  }
+
+  if (slide.kind === "highlight") {
+    return (
+      <div className="relative flex h-full flex-col items-center px-6 pt-16 pb-8 text-center">
+        <Decor id={category.id} accent={category.accent} />
+        <div aria-hidden className="rays animate-spin-slow absolute top-40 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full" />
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
+          {slide.eyebrow}
+        </motion.p>
+        <motion.h2 initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12, type: "spring", stiffness: 120, damping: 17 }} className="font-display z-10 mt-4 max-w-sm text-[38px] leading-[0.98] font-black tracking-tight text-white uppercase">
+          {slide.title}
+        </motion.h2>
+        {slide.highlightValue ? (
+          <motion.p initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24 }} className="font-display z-10 mt-5 text-6xl font-black tracking-tight" style={{ color: category.accent }}>
+            {slide.highlightValue}
+          </motion.p>
+        ) : null}
+        <motion.p initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32 }} className="z-10 mt-6 max-w-sm rounded-3xl border border-white/15 bg-black/30 p-5 text-[14.5px] leading-relaxed text-white/75 backdrop-blur-sm">
+          {slide.body}
+        </motion.p>
+        <p className="z-10 mt-auto pt-6 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
+      </div>
+    );
+  }
+
+  if (slide.kind === "summary") {
+    return (
+      <div className="relative flex h-full flex-col px-6 pt-16 pb-8">
+        <Decor id={category.id} accent={category.accent} />
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
+          {slide.eyebrow}
+        </motion.p>
+        <motion.span aria-hidden initial={{ opacity: 0, rotate: -12 }} animate={{ opacity: 1, rotate: 0 }} transition={{ delay: 0.1 }} className="font-display z-10 mt-2 block text-7xl leading-none" style={{ color: category.accent }}>
+          ❝
+        </motion.span>
+        <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="font-display z-10 mt-1 text-[28px] leading-[1.02] font-black tracking-tight text-white uppercase">
+          {slide.title}
+        </motion.h2>
+        <motion.p initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24 }} className="z-10 mt-6 rounded-3xl border border-white/15 bg-white/10 p-5 text-[16.5px] leading-relaxed text-white/90 italic backdrop-blur-sm">
+          {slide.body}
+        </motion.p>
+        <p className="z-10 mt-auto pt-6 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex h-full flex-col px-6 pt-14 pb-8" data-slide-index={index}>
       <Decor id={category.id} accent={category.accent} />
@@ -222,6 +342,30 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
             </motion.div>
           ))}
         </div>
+      ) : null}
+
+      {slide.metrics ? (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="z-10 mt-7 divide-y divide-white/10 rounded-3xl border border-white/15 bg-black/30 backdrop-blur-sm"
+        >
+          {slide.metrics.map((metric, i) => (
+            <motion.div
+              key={metric.label}
+              initial={{ opacity: 0, x: -14 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.22 + i * 0.07 }}
+              className="flex items-center justify-between gap-4 px-5 py-3.5"
+            >
+              <p className="text-[12px] font-bold tracking-[0.12em] text-white/60 uppercase">{metric.label}</p>
+              <p className="font-display shrink-0 text-[17px] font-black tracking-tight" style={{ color: category.accent }}>
+                {metric.value}
+              </p>
+            </motion.div>
+          ))}
+        </motion.div>
       ) : null}
 
       {slide.ranks ? (
@@ -310,7 +454,12 @@ export default function WrappedStory({ category }: { category: CategoryMock }) {
   const [[index, direction], setSlide] = useState<[number, number]>([0, 1]);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
+  const [pngBusy, setPngBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const touchX = useRef<number | null>(null);
+  const slideCaptureRef = useRef<HTMLDivElement>(null);
+  const musicEngineRef = useRef<MusicEngine | null>(null);
 
   const total = category.slides.length;
   const slide = category.slides[index];
@@ -333,6 +482,56 @@ export default function WrappedStory({ category }: { category: CategoryMock }) {
   useEffect(() => {
     setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
+
+  useEffect(() => {
+    musicEngineRef.current?.setMood(category.id);
+    setActionError(null);
+  }, [category.id]);
+
+  useEffect(() => {
+    return () => {
+      musicEngineRef.current?.dispose();
+      musicEngineRef.current = null;
+    };
+  }, []);
+
+  async function toggleMusic() {
+    setActionError(null);
+    try {
+      if (!musicEngineRef.current) musicEngineRef.current = createMusicEngine();
+      const engine = musicEngineRef.current;
+      if (musicOn) {
+        engine.setMuted(true);
+        setMusicOn(false);
+      } else {
+        engine.setMood(category.id);
+        engine.setMuted(false);
+        await engine.start();
+        setMusicOn(true);
+      }
+    } catch {
+      setActionError("Music couldn’t start in this browser (audio needs a tap and browser support). The story still works silently.");
+    }
+  }
+
+  async function downloadPng() {
+    const node = slideCaptureRef.current;
+    if (!node || pngBusy) return;
+    setPngBusy(true);
+    setActionError(null);
+    try {
+      const { toPng } = await import("html-to-image");
+      const dataUrl = await toPng(node, { pixelRatio: 2, cacheBust: true });
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `recaply-${category.id}-${slide.kind}-${category.code}.png`;
+      a.click();
+    } catch {
+      setActionError("PNG saving failed in this browser for this card — try Chrome or Edge, or screenshot the card.");
+    } finally {
+      setPngBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (paused || reducedMotion || isLast) return;
@@ -424,10 +623,39 @@ export default function WrappedStory({ category }: { category: CategoryMock }) {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="h-full"
           >
-            <SlideBody slide={slide} category={category} index={index} />
+            <div ref={slideCaptureRef} className="relative h-full w-full overflow-hidden" style={{ background: category.gradient }}>
+              <SlideBody slide={slide} category={category} index={index} />
+            </div>
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* music + PNG actions (outside the captured card) */}
+      <button
+        type="button"
+        onClick={() => void toggleMusic()}
+        aria-pressed={musicOn}
+        aria-label={musicOn ? "Mute music" : "Play music"}
+        className="absolute top-14 right-4 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/45 text-base shadow-xl backdrop-blur transition-transform hover:scale-105"
+        style={musicOn ? { color: category.accent } : { color: "#fff" }}
+      >
+        <span aria-hidden>{musicOn ? "♪" : "♪̸"}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => void downloadPng()}
+        disabled={pngBusy}
+        aria-label={`Download this ${slide.kind} card as PNG`}
+        className="absolute right-4 bottom-32 z-30 flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-black tracking-widest text-black uppercase shadow-xl transition-transform hover:scale-105 disabled:cursor-wait disabled:opacity-70"
+        style={{ background: category.accent }}
+      >
+        <span aria-hidden>⭳</span> {pngBusy ? "Saving…" : "PNG"}
+      </button>
+      {actionError ? (
+        <p role="alert" className="absolute right-4 bottom-44 left-4 z-30 rounded-xl border border-red-300/40 bg-red-950/85 px-3 py-2 text-center text-[11px] leading-snug text-red-100">
+          {actionError}
+        </p>
+      ) : null}
 
       {/* controls */}
       <div className="relative z-20 px-5 pt-2 pb-5">

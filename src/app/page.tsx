@@ -64,21 +64,32 @@ function SpinBadge({ color }: { color: string }) {
 
 export default function Home() {
   const [categoryId, setCategoryId] = useState<CategoryId>("whatsapp");
-  const [realResults, setRealResults] = useState<Partial<Record<CategoryId, CategoryMock>>>({});
+  const [realSets, setRealSets] = useState<Partial<Record<CategoryId, CategoryMock[]>>>({});
+  const [selectedRealCode, setSelectedRealCode] = useState<Partial<Record<CategoryId, string>>>({});
   const [realMeta, setRealMeta] = useState<Partial<Record<CategoryId, string>>>({});
   const storyRef = useRef<HTMLDivElement>(null);
   const category = CATEGORIES.find((c) => c.id === categoryId) ?? CATEGORIES[0];
-  const realCategory = realResults[categoryId];
+  const realList = realSets[categoryId] ?? [];
+  const realCategory =
+    realList.find((r) => r.code === selectedRealCode[categoryId]) ?? realList[0];
   const storyCategory = realCategory ?? category;
 
-  function handleRealResult(result: CategoryMock, meta: string) {
-    setRealResults((prev) => ({ ...prev, [result.id]: result }));
-    setRealMeta((prev) => ({ ...prev, [result.id]: meta }));
+  function handleRealResults(results: CategoryMock[], meta: string) {
+    if (!results.length) return;
+    const id = results[0].id;
+    setRealSets((prev) => ({ ...prev, [id]: results }));
+    setSelectedRealCode((prev) => ({ ...prev, [id]: results[0].code }));
+    setRealMeta((prev) => ({ ...prev, [id]: meta }));
     storyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   function clearRealResult(id: CategoryId) {
-    setRealResults((prev) => {
+    setRealSets((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setSelectedRealCode((prev) => {
       const next = { ...prev };
       delete next[id];
       return next;
@@ -271,7 +282,7 @@ export default function Home() {
           <RealWrappedPanel
             category={category}
             hasReal={Boolean(realCategory)}
-            onResult={handleRealResult}
+            onResults={handleRealResults}
             onClear={() => clearRealResult(categoryId)}
           />
         </div>
@@ -297,6 +308,34 @@ export default function Home() {
             Last slide = real 3D card ✦
           </span>
 
+          {realList.length > 1 ? (
+            <div className="relative z-10 mx-auto mb-7 flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2 px-2">
+              <p className="w-full text-center text-[11px] font-black tracking-[0.25em] text-white/55 uppercase">
+                Your WhatsApp stories — pick one
+              </p>
+              {realList.map((r) => {
+                const selected = r.code === realCategory?.code;
+                return (
+                  <button
+                    key={r.code}
+                    type="button"
+                    onClick={() => setSelectedRealCode((prev) => ({ ...prev, [categoryId]: r.code }))}
+                    aria-pressed={selected}
+                    className="max-w-[240px] cursor-pointer rounded-2xl border px-3.5 py-2.5 text-left shadow-lg transition-transform hover:-translate-y-0.5"
+                    style={
+                      selected
+                        ? { background: r.accent, borderColor: r.accent, color: "#000" }
+                        : { background: "rgba(255,255,255,0.07)", borderColor: "rgba(255,255,255,0.25)", color: "#fff" }
+                    }
+                  >
+                    <span className="block truncate text-[13px] font-black">{r.name}</span>
+                    <span className="block truncate text-[11px] opacity-70">{r.identity}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
           <div className="relative mx-auto w-full max-w-[420px]">
             <div className="rounded-[3rem] bg-black p-2.5 shadow-[0_50px_140px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/25">
               <div className="overflow-hidden rounded-[2.5rem]">
@@ -309,12 +348,12 @@ export default function Home() {
               {realCategory ? (
                 <>
                   <span className="font-bold text-emerald-300">Your real Wrapped</span> — {realMeta[categoryId]}. Every number above was
-                  calculated in code from your file. The closing card is a real Three.js card.
+                  calculated in code from your file. On each card use ♪ for music and ⭳ PNG to download that card as an image.
                 </>
               ) : (
                 <>
-                  {category.name} — mock preview story (5 slides). Upload your real export in the panel above to replace it with your own
-                  calculated Wrapped.
+                  {category.name} — mock preview story (all 10 cards). Upload your real export in the panel above to replace it with your
+                  own calculated Wrapped. On every card: ♪ for music, ⭳ PNG to save that card.
                 </>
               )}
             </p>

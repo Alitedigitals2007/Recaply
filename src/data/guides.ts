@@ -20,9 +20,11 @@ export const GUIDES: Record<CategoryId, CategoryGuide> = {
       "Choose “Without media” (smaller and faster — all text statistics stay the same).",
       "Save the downloaded .txt file (or ZIP) to your device — e.g. Files/Downloads, or send it to yourself in a safe place.",
       "Come back here, select WhatsApp Wrapped above, and upload that file. If the chat has more than one person, you'll be asked which name is you.",
+      "One 1-to-1 chat file creates a Chat Wrapped; one group file creates a Group Wrapped. Upload several chats (or a ZIP of them) and you also get a Whole WhatsApp Wrapped combining everything — pick any of the stories above the phone.",
     ],
     notes: [
       "Coverage is honest: a selected-chat export is not your entire WhatsApp history, and the story says so.",
+      "Chat/Group stories use that chat's own numbers and highlights; Whole WhatsApp combines all uploaded chats.",
       "System messages (joins, encryption notices…) are excluded from counts.",
       "Voice notes/media are counted only as placeholders when the export records them — no media files are needed.",
     ],

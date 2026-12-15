@@ -53,7 +53,7 @@ export default function CoverCanvas({ color, accent }: { color: string; accent: 
     <Canvas
       dpr={[1, 1.75]}
       camera={{ position: [0, 0, 5.2], fov: 42 }}
-      gl={{ alpha: true, antialias: true }}
+      gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}
       aria-hidden="true"
     >
       <ambientLight intensity={1.1} />

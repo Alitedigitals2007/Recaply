@@ -7,7 +7,7 @@ import type { CategoryMock } from "@/data/mock";
 import { parseWhatsAppFiles, type ParsedWhatsApp } from "@/lib/parsers/whatsapp";
 import { parseChatGptJson } from "@/lib/parsers/chatgpt";
 import { parseOpayRows } from "@/lib/parsers/opay";
-import { buildAiWrapped, buildOpayWrapped, buildWhatsAppWrapped } from "@/lib/parsers/builders";
+import { buildAiWrapped, buildOpayWrapped, buildWhatsAppStories } from "@/lib/parsers/builders";
 
 const MAX_BYTES = 30 * 1024 * 1024;
 const ACCEPT: Record<CategoryMock["id"], string> = {
@@ -38,12 +38,12 @@ async function zipTexts(file: File, exts: string[]): Promise<{ name: string; tex
 export default function RealWrappedPanel({
   category,
   hasReal,
-  onResult,
+  onResults,
   onClear,
 }: {
   category: CategoryMock;
   hasReal: boolean;
-  onResult: (result: CategoryMock, meta: string) => void;
+  onResults: (results: CategoryMock[], meta: string) => void;
   onClear: () => void;
 }) {
   const guide = GUIDES[category.id];
@@ -98,7 +98,7 @@ export default function RealWrappedPanel({
         }
         const parsed = parseChatGptJson(jsonText);
         const result = buildAiWrapped(parsed, category);
-        onResult(result, `${f.name} · parsed in your browser · ${result.code}`);
+        onResults([result], `${f.name} · parsed in your browser · ${result.code}`);
       } else {
         const f = files[0];
         const XLSX = await import("xlsx");
@@ -108,7 +108,7 @@ export default function RealWrappedPanel({
         const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" });
         const parsed = parseOpayRows(rows);
         const result = buildOpayWrapped(parsed, category);
-        onResult(result, `${f.name} · parsed in your browser · ${result.code}`);
+        onResults([result], `${f.name} · parsed in your browser · ${result.code}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong reading that file. Please try a fresh export.");
@@ -120,8 +120,12 @@ export default function RealWrappedPanel({
 
   function finishWhatsApp(parsed: ParsedWhatsApp, selfName: string, fileLabel: string) {
     try {
-      const result = buildWhatsAppWrapped(parsed, selfName, category);
-      onResult(result, `${fileLabel} · parsed in your browser · identified as “${selfName}” · ${result.code}`);
+      const results = buildWhatsAppStories(parsed, selfName, category);
+      const label =
+        results.length > 1
+          ? `${fileLabel} · parsed in your browser · identified as “${selfName}” · ${results.length} Wrapped stories created`
+          : `${fileLabel} · parsed in your browser · identified as “${selfName}” · ${results[0].code}`;
+      onResults(results, label);
       setPendingWa(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not build your WhatsApp Wrapped from that export.");
