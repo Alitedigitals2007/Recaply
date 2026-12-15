@@ -13,7 +13,7 @@ export const GUIDES: Record<CategoryId, CategoryGuide> = {
     title: "How to export a WhatsApp chat",
     accepted: "Accepted here: exported chat `.txt` file, or `.zip` containing one/more `.txt` chats. Media is optional — “Without media” works perfectly.",
     privacyNote:
-      "A chat export contains private messages and people's names. Only export chats you have the right to share with yourself for analysis, keep the file private, and delete it when you're done. In this step the file is parsed in your browser — it is not uploaded.",
+      "A chat export contains private messages and people's names. Only export chats you have the right to share with yourself for analysis, keep the file private, and delete it when you're done. The file is parsed in your browser and is never uploaded; the calculated report is saved automatically to Recaply's database for admin analysis/support (admin views are audit-logged).",
     steps: [
       "Open WhatsApp and go to the chat or group you want to analyse. You can repeat this for several chats and upload them together.",
       "Android: tap ⋮ (menu) → More → Export chat. iPhone: tap the chat/group name at the top → Export Chat.",
@@ -33,7 +33,7 @@ export const GUIDES: Record<CategoryId, CategoryGuide> = {
     title: "How to download your OPay statement",
     accepted: "Accepted here: CSV or XLSX transaction export with headers (Date, Description/Narration, Debit, Credit, Status…).",
     privacyNote:
-      "Only download your statement inside the official OPay app while signed in yourself. Recaply will NEVER ask for your password, PIN, OTP, card details or login — if any site asks for those, close it. Keep the file private and delete it after use.",
+      "Only download your statement inside the official OPay app while signed in yourself. Recaply will NEVER ask for your password, PIN, OTP, card details or login — if any site asks for those, close it. Keep the file private and delete it after use. The file itself is never uploaded; the calculated report is saved automatically for admin analysis/support (admin views are audit-logged).",
     steps: [
       "Open the official OPay app and sign in to your own account.",
       "Go to Me/Profile → Transaction History, then Statement / Bank Statement (exact wording varies by app version).",
@@ -51,7 +51,7 @@ export const GUIDES: Record<CategoryId, CategoryGuide> = {
     title: "How to export your ChatGPT data",
     accepted: "Accepted here: the ChatGPT export ZIP, or the extracted `conversations.json` inside it.",
     privacyNote:
-      "Your export can contain sensitive account information — download it somewhere private, keep the link/file secure, and delete copies you no longer need. In this step the ZIP/JSON is parsed in your browser — it is not uploaded.",
+      "Your export can contain sensitive account information — download it somewhere private, keep the link/file secure, and delete copies you no longer need. The ZIP/JSON is parsed in your browser and is never uploaded; the calculated report is saved automatically for admin analysis/support (admin views are audit-logged).",
     steps: [
       "On the web: sign in at chatgpt.com → open your profile menu → Settings → Data controls → Export data → Export → Confirm export. (In the app: Settings → Data controls → Export data.)",
       "Wait for the email/SMS saying your export is ready — it can take up to 7 days. Download it promptly: settings-export links expire after 24 hours, and you must be signed in to the same account.",

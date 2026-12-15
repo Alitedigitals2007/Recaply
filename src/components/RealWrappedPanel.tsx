@@ -212,8 +212,8 @@ export default function RealWrappedPanel({
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
               Upload your own export and your story is recalculated from it in this browser tab.{" "}
-              <span className="font-bold text-white">The file does not leave your device in this step</span> — no account, no storage, no
-              tracking of its contents.
+              <span className="font-bold text-white">The file does not leave your device</span> — no account needed, and your file
+              contents are never sent anywhere. Only the generated report is saved afterwards (see below).
             </p>
           </div>
           <span className="rounded-full bg-black/35 px-3.5 py-1.5 text-[11px] font-black tracking-widest uppercase backdrop-blur">

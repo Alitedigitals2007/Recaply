@@ -16,7 +16,17 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
   const [results, setResults] = useState<CategoryMock[]>([]);
   const [meta, setMeta] = useState<string>("");
 
-  function handleResults(list: CategoryMock[], label: string) {
+  const [saveNote, setSaveNote] = useState<string>("");
+
+  function kindForResultName(name: string): string {
+    if (name === "Chat Wrapped") return "whatsapp-chat";
+    if (name === "Group Wrapped") return "whatsapp-group";
+    if (name === "WhatsApp Wrapped") return "whatsapp-full";
+    if (name === "OPay Wrapped") return "opay";
+    return "ai";
+  }
+
+  async function handleResults(list: CategoryMock[], label: string) {
     const sorted = [...list].sort((a, b) => {
       const am = resultMatchesKind(kind.kind, a.name) ? 0 : 1;
       const bm = resultMatchesKind(kind.kind, b.name) ? 0 : 1;
@@ -31,6 +41,39 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
     }
     setResults(sorted);
     setMeta(label);
+
+    // Auto-save the calculated report (never the raw file) for admin/backend visibility.
+    // No account or consent click needed; the privacy line above discloses this and admin views are audit-logged.
+    const extMatch = label.match(/\.(txt|zip|json|csv|xlsx|xls)\b/i);
+    let saved = 0;
+    let lastError = "";
+    for (const r of sorted) {
+      try {
+        const res = await fetch("/api/wrapped/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: r.id,
+            kind: kindForResultName(r.name),
+            code: r.code,
+            fileType: extMatch ? extMatch[1].toLowerCase() : undefined,
+            report: r,
+          }),
+        });
+        if (res.ok) saved++;
+        else {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          lastError = data.error ?? "save failed";
+        }
+      } catch {
+        lastError = "network error";
+      }
+    }
+    setSaveNote(
+      saved > 0
+        ? `Saved ${saved} report(s) securely to the Recaply database for admin analysis. Your original file was not uploaded.`
+        : `Showing locally only — the backend database is not configured yet (${lastError || "unavailable"}). Your Wrapped still works in this browser.`,
+    );
   }
 
   function viewResult(r: CategoryMock) {
@@ -81,8 +124,9 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
             {kind.title}
           </h1>
           <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-white/65">
-            {kind.subtitle} Your file is parsed <span className="font-bold text-white">in this browser tab</span> — nothing is uploaded or
-            stored in this step.
+            {kind.subtitle} Your file is parsed <span className="font-bold text-white">in this browser tab and is never uploaded</span>. The
+            generated report is saved automatically to Recaply’s secure database for admin analysis/support — admins may view generated
+            reports, and every view is audit-logged. No account needed.
           </p>
         </section>
 
@@ -95,6 +139,7 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
           onClear={() => {
             setResults([]);
             setMeta("");
+            setSaveNote("");
           }}
         />
 
@@ -104,6 +149,7 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
               Your {results.length === 1 ? "Wrapped is" : "Wrapped stories are"} ready ♪
             </h2>
             <p className="mt-1.5 text-[13px] text-white/60">{meta}</p>
+            {saveNote ? <p className="mt-1.5 text-[13px] font-semibold text-emerald-200/90">{saveNote}</p> : null}
             {!matching && kind.category === "whatsapp" ? (
               <p className="mt-3 rounded-xl border border-amber-300/40 bg-amber-950/50 p-3.5 text-[13px] leading-relaxed text-amber-100">
                 This export created a different WhatsApp story type than the one you picked — that’s fine. View it below, or go back and

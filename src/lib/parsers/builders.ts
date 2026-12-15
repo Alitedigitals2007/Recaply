@@ -79,7 +79,7 @@ function truncate(s: string, n: number): string {
 }
 
 const CALC_FOOTER =
-  "Calculated in your browser from your file — nothing was uploaded in this step. In the full app your report is saved securely (with your consent) so you can delete it any time.";
+  "Calculated in your browser from your file — your original file was never uploaded. The generated report is saved securely automatically; admins may view generated reports for support/analysis and every view is audit-logged.";
 
 const SENSITIVE_RE =
   /(password|otp|\bpin\b|account number|card number|cvv|bank details|suicid|kill myself|self[- ]harm|depress|anxiety attack|hospital|pregnant|naked|sex tape|porn)/i;

@@ -16,6 +16,16 @@ Design prototype built from [`wrapped-platform-specification.md`](./wrapped-plat
   - Every number is calculated in code; personality/achievement/moment rules are deterministic and documented in the story footnotes
 - Mock stories remain as previews until a real file is uploaded; fictional sample files can be downloaded in the panel to test
 
+## Admin side (`/admin`) — backend visibility
+
+- **Users never log in** — generation/upload/story works without an account, and the original export file is never uploaded.
+- Generated reports are **auto-saved** (calculated report + job metadata only) to Neon Postgres when `DATABASE_URL` is set, with a privacy
+  line on the upload page. Admin views of full reports are **audit-logged**.
+- **Admin login is env-only:** set `ADMIN_USERNAME` (or `ADMIN_EMAIL`), `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in Vercel env vars
+  (locally: your own `.env.local`) — **never in code/git/chat**. See `.env.example`.
+- Pages: Overview · Wrapped Reports (full report + soft-delete) · Jobs & Processing · Analytics · Users & Consents · Settings (**add/test the AI provider API key here** — encrypted at rest, masked in UI) · Audit Logs.
+- Tables are created idempotently on first DB use; versioned SQL is in `db/migrations/0000_init.sql` (Drizzle schema in `src/db/schema.ts`).
+
 ## Run it
 
 ```bash
