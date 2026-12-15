@@ -90,6 +90,28 @@ export const SAMPLE_WA = `Demo Family chat export — fictional sample
 20/03/2026, 23:59 - Maya: Last reminder before I sleep, tomorrow 9am sharp
 21/03/2026, 00:02 - Ada: 😂😂 goodnight Maya`;
 
+export const SAMPLE_WA_CHAT = `Leo — demo one-to-one chat (fictional)
+12/01/2026, 09:12 - Maya: Morning! Did you see the match last night?
+12/01/2026, 09:15 - Leo: I stayed up till the end 😂😂
+12/01/2026, 23:47 - Maya: Still awake? I need your notes from today
+12/01/2026, 23:49 - Leo: Sending now, give me two minutes
+13/01/2026, 08:03 - Leo: Morning Maya, files are in your mail
+13/01/2026, 08:05 - Maya: You are the best, thank you!
+13/01/2026, 21:20 - Maya: <Media omitted>
+05/02/2026, 18:30 - Leo: Match day again, who are you backing?
+05/02/2026, 18:31 - Maya: My team obviously, no story
+05/02/2026, 18:33 - Maya: And I already bought snacks 😂
+05/02/2026, 18:34 - Maya: Are you coming or what
+06/02/2026, 00:12 - Maya: Leo?? Still up?
+06/02/2026, 00:15 - Leo: I am here, sorry, network was acting up
+06/02/2026, 00:16 - Maya: It's well, take care abeg
+19/03/2026, 12:05 - Leo: Birthday planning for next week starts today
+19/03/2026, 12:07 - Maya: Finally! I will handle decorations and food
+19/03/2026, 12:09 - Leo: And I am on music duty 🎶
+20/03/2026, 23:59 - Maya: Last reminder before I sleep, tomorrow 9am sharp
+21/03/2026, 00:02 - Leo: 😂😂 goodnight Maya, see you tomorrow
+21/03/2026, 09:00 - Maya: We did it! Best birthday crew ever
+21/03/2026, 09:01 - Leo: Told youuuuu`;
 function sampleChatGptJson(): string {
   const prompts: [string, string[]][] = [
     ["Help me fix this Python bug in my code", ["The issue is likely your loop condition. Try checking the index…"]],

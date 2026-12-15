@@ -198,7 +198,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
   }
 
   if (slide.kind === "achievements" && slide.achievements?.length) {
-    const shown = slide.achievements.slice(0, 4);
+    const shown = slide.achievements.slice(0, 6);
     return (
       <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
         <Decor id={category.id} accent={category.accent} />
@@ -369,17 +369,20 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
       ) : null}
 
       {slide.ranks ? (
-        <div className="z-10 mt-7 space-y-3.5">
+        <div className={`z-10 mt-7 ${(slide.ranks?.length ?? 0) > 5 ? "space-y-2" : "space-y-3.5"}`}>
           {slide.ranks.map((rank, i) => (
             <motion.div
               key={rank.label}
               initial={{ opacity: 0, x: -24 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.15 + i * 0.1, type: "spring", stiffness: 130, damping: 19 }}
-              className="rounded-2xl border border-white/12 bg-black/25 p-3.5 backdrop-blur-sm"
+              transition={{ delay: 0.15 + i * 0.06, type: "spring", stiffness: 130, damping: 19 }}
+              className={`rounded-2xl border border-white/12 bg-black/25 backdrop-blur-sm ${(slide.ranks?.length ?? 0) > 5 ? "p-3" : "p-3.5"}`}
             >
               <div className="flex items-center gap-3">
-                <span className="font-display w-8 shrink-0 text-2xl font-black italic" style={{ color: category.accent }}>
+                <span
+                  className={`font-display w-8 shrink-0 font-black italic ${(slide.ranks?.length ?? 0) > 5 ? "text-xl" : "text-2xl"}`}
+                  style={{ color: category.accent }}
+                >
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -389,7 +392,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
                       {rank.value}
                     </p>
                   </div>
-                  <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/12">
+                  <div className={`mt-2 overflow-hidden rounded-full bg-white/12 ${(slide.ranks?.length ?? 0) > 5 ? "h-2" : "h-3"}`}>
                     <motion.div
                       className="h-full rounded-full"
                       style={{ background: `linear-gradient(90deg, ${category.accent}, rgba(255,255,255,0.85))` }}
@@ -450,7 +453,7 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
   );
 }
 
-export default function WrappedStory({ category }: { category: CategoryMock }) {
+export default function WrappedStory({ category, autoplayMusic = false }: { category: CategoryMock; autoplayMusic?: boolean }) {
   const [[index, direction], setSlide] = useState<[number, number]>([0, 1]);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -495,24 +498,43 @@ export default function WrappedStory({ category }: { category: CategoryMock }) {
     };
   }, []);
 
+  const musicStartedRef = useRef(false);
+
+  async function startMusic() {
+    if (!musicEngineRef.current) musicEngineRef.current = createMusicEngine();
+    const engine = musicEngineRef.current;
+    engine.setMood(category.id);
+    engine.setMuted(false);
+    await engine.start();
+    // Browsers may leave a fresh AudioContext suspended without a tap; only claim
+    // music is on if we get a running context back through the engine start path.
+    setMusicOn(true);
+    musicStartedRef.current = true;
+  }
+
   async function toggleMusic() {
     setActionError(null);
     try {
-      if (!musicEngineRef.current) musicEngineRef.current = createMusicEngine();
-      const engine = musicEngineRef.current;
       if (musicOn) {
-        engine.setMuted(true);
+        musicEngineRef.current?.setMuted(true);
         setMusicOn(false);
+        musicStartedRef.current = false;
       } else {
-        engine.setMood(category.id);
-        engine.setMuted(false);
-        await engine.start();
-        setMusicOn(true);
+        await startMusic();
       }
     } catch {
-      setActionError("Music couldn’t start in this browser (audio needs a tap and browser support). The story still works silently.");
+      setMusicOn(false);
+      setActionError("Music couldn’t start automatically (browsers block sound before a tap). Tap ♪ once and it will play.");
     }
   }
+
+  // Story page: try to start music on entry (allowed right after the tap that
+  // navigated here in some browsers). If blocked, the ♪ button invites one tap.
+  useEffect(() => {
+    if (!autoplayMusic || musicStartedRef.current) return;
+    void toggleMusic();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function downloadPng() {
     const node = slideCaptureRef.current;

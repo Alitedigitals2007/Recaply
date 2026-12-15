@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { GUIDES, SAMPLE_FILES } from "@/data/guides";
+import { GUIDES, SAMPLE_FILES, SAMPLE_WA_CHAT } from "@/data/guides";
+import { getKind, type WrappedKind } from "@/data/kinds";
 import type { CategoryMock } from "@/data/mock";
 import { parseWhatsAppFiles, type ParsedWhatsApp } from "@/lib/parsers/whatsapp";
 import { parseChatGptJson } from "@/lib/parsers/chatgpt";
-import { parseOpayRows } from "@/lib/parsers/opay";
+import { parseCsvText, parseOpayRows } from "@/lib/parsers/opay";
 import { buildAiWrapped, buildOpayWrapped, buildWhatsAppStories } from "@/lib/parsers/builders";
 
 const MAX_BYTES = 30 * 1024 * 1024;
@@ -40,11 +41,15 @@ export default function RealWrappedPanel({
   hasReal,
   onResults,
   onClear,
+  kind,
+  compact = false,
 }: {
   category: CategoryMock;
   hasReal: boolean;
   onResults: (results: CategoryMock[], meta: string) => void;
   onClear: () => void;
+  kind?: WrappedKind;
+  compact?: boolean;
 }) {
   const guide = GUIDES[category.id];
   const [busy, setBusy] = useState(false);
@@ -101,11 +106,17 @@ export default function RealWrappedPanel({
         onResults([result], `${f.name} · parsed in your browser · ${result.code}`);
       } else {
         const f = files[0];
-        const XLSX = await import("xlsx");
-        const workbook = XLSX.read(await f.arrayBuffer(), { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        if (!sheet) throw new Error("That spreadsheet has no sheets. Export the statement again as CSV or XLSX.");
-        const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" });
+        let rows: unknown[][];
+        if (f.name.toLowerCase().endsWith(".csv")) {
+          // Parse CSV text directly: spreadsheet readers re-guess typed dates (DMY -> MDY serials).
+          rows = parseCsvText(await f.text());
+        } else {
+          const XLSX = await import("xlsx");
+          const workbook = XLSX.read(await f.arrayBuffer(), { type: "array" });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          if (!sheet) throw new Error("That spreadsheet has no sheets. Export the statement again as CSV or XLSX.");
+          rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "" });
+        }
         const parsed = parseOpayRows(rows);
         const result = buildOpayWrapped(parsed, category);
         onResults([result], `${f.name} · parsed in your browser · ${result.code}`);
@@ -133,15 +144,34 @@ export default function RealWrappedPanel({
     }
   }
 
-  function downloadSample() {
-    const sample = SAMPLE_FILES[category.id];
-    const blob = new Blob([sample.content], { type: sample.mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = sample.filename;
-    a.click();
-    URL.revokeObjectURL(url);
+  async function downloadSample() {
+    const trigger = (blob: Blob, filename: string) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    try {
+      if (kind === "whatsapp-full") {
+        const JSZip = (await import("jszip")).default;
+        const zip = new JSZip();
+        zip.file("family-group.txt", SAMPLE_FILES.whatsapp.content);
+        zip.file("leo-chat.txt", SAMPLE_WA_CHAT);
+        const blob = await zip.generateAsync({ type: "blob" });
+        trigger(blob, "recaply-sample-whatsapp.zip");
+        return;
+      }
+      if (kind === "whatsapp-chat") {
+        trigger(new Blob([SAMPLE_WA_CHAT], { type: "text/plain" }), "recaply-sample-chat.txt");
+        return;
+      }
+      const sample = SAMPLE_FILES[category.id];
+      trigger(new Blob([sample.content], { type: sample.mime }), sample.filename);
+    } catch {
+      setError("Sample download failed in this browser — check your connection and try again.");
+    }
   }
 
   const inputId = `real-file-${category.id}`;
@@ -163,7 +193,7 @@ export default function RealWrappedPanel({
               Make it real — <span style={{ color: category.accent }}>your file, your numbers</span>
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
-              Upload your own export and the story below is recalculated from it in this browser tab.{" "}
+              Upload your own export and your story is recalculated from it in this browser tab.{" "}
               <span className="font-bold text-white">The file does not leave your device in this step</span> — no account, no storage, no
               tracking of its contents.
             </p>
@@ -180,7 +210,23 @@ export default function RealWrappedPanel({
             <p className="mt-1.5 text-[12px] font-semibold" style={{ color: category.accent }}>
               {guide.accepted}
             </p>
-            <ol className="mt-4 space-y-3">
+            {compact ? (
+              <div className="mt-4 space-y-3">
+                {kind ? <p className="text-[13.5px] leading-relaxed text-white/80">{getKind(kind).subtitle}</p> : null}
+                <p className="rounded-xl border border-white/15 bg-white/5 p-3 text-[12px] leading-relaxed text-white/70">🔒 {guide.privacyNote}</p>
+                {kind ? (
+                  <a
+                    href={`/instructions?kind=${kind}`}
+                    className="inline-block text-[12px] font-black tracking-wide uppercase underline underline-offset-4"
+                    style={{ color: category.accent }}
+                  >
+                    ← Read the full instructions again
+                  </a>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                <ol className="mt-4 space-y-3">
               {guide.steps.map((step, i) => (
                 <li key={i} className="flex gap-3 text-[13.5px] leading-relaxed text-white/80">
                   <span
@@ -204,6 +250,8 @@ export default function RealWrappedPanel({
             <p className="mt-3 rounded-xl border border-white/15 bg-white/5 p-3 text-[12px] leading-relaxed text-white/70">
               🔒 {guide.privacyNote}
             </p>
+              </>
+            )}
           </div>
 
           {/* upload */}
@@ -278,7 +326,7 @@ export default function RealWrappedPanel({
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={downloadSample}
+                onClick={() => void downloadSample()}
                 className="cursor-pointer rounded-full border border-white/30 bg-black/25 px-4 py-2 text-[12px] font-black tracking-wide uppercase backdrop-blur transition-colors hover:bg-black/45"
               >
                 ↓ Download a tiny fictional sample to test
