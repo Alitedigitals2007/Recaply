@@ -26,7 +26,7 @@ export const GUIDES: Record<CategoryId, CategoryGuide> = {
       "Coverage is honest: a selected-chat export is not your entire WhatsApp history, and the story says so.",
       "Chat/Group stories use that chat's own numbers and highlights; Whole WhatsApp combines all uploaded chats.",
       "System messages (joins, encryption notices…) are excluded from counts.",
-      "Voice notes/media are counted only as placeholders when the export records them — no media files are needed.",
+      "Media placeholders (“<Media omitted>” from “Without media” exports) do NOT count as messages — they are excluded from every statistic and shown only as an excluded count on the Media card.",
     ],
   },
   opay: {

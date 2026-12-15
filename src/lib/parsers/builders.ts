@@ -201,14 +201,26 @@ function memberStats(msgs: WhatsAppMessage[]): Map<string, MemberStat> {
 }
 
 function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template: CategoryMock, subtype: WaSubtype): CategoryMock {
-  const msgs = parsed.messages.filter((m) => !m.system && m.sender).sort((a, b) => a.date.getTime() - b.date.getTime());
+  const allMsgs = parsed.messages.filter((m) => !m.system && m.sender).sort((a, b) => a.date.getTime() - b.date.getTime());
+  // "Without media" exports turn every photo/voice/file into a "<Media omitted>" placeholder.
+  // Per product rule those placeholders do NOT count as messages anywhere — they are tracked
+  // separately only for the Media & Voice Notes card's "excluded" count.
+  const mediaExcluded = allMsgs.filter((m) => m.media);
+  const msgs = allMsgs.filter((m) => !m.media);
   if (msgs.length < 20)
-    throw new Error(`Only ${msgs.length} chat messages found. Export a longer chat (without media is fine) and try again.`);
+    throw new Error(
+      `Only ${msgs.length} text messages found (media placeholders excluded). Export a longer chat (without media is fine) and try again.`,
+    );
   const self = msgs.filter((m) => m.sender === selfName);
   const others = msgs.filter((m) => m.sender !== selfName);
   const chatName = parsed.chats[0] ?? "WhatsApp chat";
   const otherName = parsed.participants.find((p) => p !== selfName) ?? "the other person";
   const members = memberStats(msgs);
+  // Media-placeholder counts per member (for the Media card + voice-note awards), kept out of message stats above.
+  for (const m of mediaExcluded) {
+    const s = members.get(m.sender!);
+    if (s) s.media++;
+  }
   const selfStat = members.get(selfName);
   const otherStat = members.get(otherName);
 
@@ -236,7 +248,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
   const avgWords = selfStat?.avgWords ?? 0;
   const selfEmoji = selfStat?.emoji ?? 0;
   const lateShare = self.length ? (selfStat?.late ?? 0) / self.length : 0;
-  const mediaShare = self.length ? (selfStat?.media ?? 0) / self.length : 0;
+  const mediaShare = self.length + (selfStat?.media ?? 0) > 0 ? (selfStat?.media ?? 0) / (self.length + (selfStat?.media ?? 0)) : 0;
   const longSelf = self.filter((m) => wordCount(m.text) >= 20).length;
   const shortSelf = self.filter((m) => wordCount(m.text) <= 3 && !m.media).length;
   const questionsSelf = self.filter((m) => m.text.includes("?")).length;
@@ -352,7 +364,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
     lateShare >= 0.25
       ? { label: "The Night Owl", evidence: `${Math.round(lateShare * 100)}% of your messages were sent 11pm–2am (threshold: 25%).` }
       : mediaShare >= 0.15
-        ? { label: "The Voice-Note Person", evidence: `${Math.round(mediaShare * 100)}% of your messages are media/voice placeholders (threshold: 15%).` }
+        ? { label: "The Voice-Note Person", evidence: `${Math.round(mediaShare * 100)}% of your exported items were media/voice placeholders (excluded from message counts; threshold: 15%).` }
         : doubleShare >= 0.2
           ? { label: "The Double Texter", evidence: `${Math.round(doubleShare * 100)}% of your messages immediately follow your own within 2 minutes (threshold: 20%).` }
           : avgWords >= 18 && self.length >= 50
@@ -374,7 +386,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
     if (score < 3 || !next.text.trim() || SENSITIVE_RE.test(next.text)) continue;
     momentCandidates.push({
       score,
-      text: `“${truncate(text, 120)}” — ${m.sender} · followed within minutes by “${truncate(next.text, 80)}”`,
+      text: `${dateLabel(m.date)} · “${truncate(text, 120)}” — ${m.sender} · followed within minutes by “${truncate(next.text, 80)}”`,
     });
   }
   const moments = momentCandidates
@@ -536,10 +548,10 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
   if (subtype === "chat") {
     const longestFor = (sender: string) => {
       const mine = msgs.filter((m) => m.sender === sender && !m.media && !SENSITIVE_RE.test(m.text)).sort((a, b) => wordCount(b.text) - wordCount(a.text))[0];
-      return mine ? { sender, text: truncate(mine.text, 160), words: wordCount(mine.text) } : null;
+      return mine ? { sender, text: truncate(mine.text, 160), words: wordCount(mine.text), date: dateLabel(mine.date) } : null;
     };
     for (const cand of [longestFor(selfName), longestFor(otherName)]) {
-      if (cand && cand.words >= 15) memorable.push(`“${cand.text}” — ${cand.sender}’s longest message (${cand.words} words)`);
+      if (cand && cand.words >= 15) memorable.push(`${cand.date} · “${cand.text}” — ${cand.sender}’s longest message (${cand.words} words)`);
     }
     if (busiestDayDate && busiestDayKey)
       memorable.push(`${dateLabel(busiestDayDate)} was your loudest day together — ${fmtInt(busiestDayKey[1])} messages.`);
@@ -600,7 +612,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
         { label: "Long messages (20+ words)", value: `${fmtInt(longSelf)} (${self.length ? Math.round((longSelf / self.length) * 100) : 0}%)` },
         { label: "Short replies (≤3 words)", value: fmtInt(shortSelf) },
         { label: "Emojis used (you)", value: fmtInt(selfEmoji) },
-        { label: "Voice/media placeholders", value: `${fmtInt(selfStat?.media ?? 0)} (${Math.round(mediaShare * 100)}%)` },
+        { label: "Media excluded from counts (you)", value: `${fmtInt(selfStat?.media ?? 0)} (${Math.round(mediaShare * 100)}% of exported)` },
         { label: "Late-night messages (you)", value: `${fmtInt(selfStat?.late ?? 0)} (${Math.round(lateShare * 100)}%)` },
       ], CALC_FOOTER, `Questions sent by you: ${fmtInt(questionsSelf)} · Double-texts: ${fmtInt(doubleTexts)}.`),
       metricsSlide(
@@ -619,14 +631,14 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
             ),
           ]
         : []),
-      metricsSlide("Media & Voice Notes · Calculated", "When words weren’t enough", [
-        { label: "Your media messages", value: `${fmtInt(selfStat?.media ?? 0)} (${Math.round(mediaShare * 100)}% of yours)` },
-        { label: "Voice notes (yours)", value: fmtInt(mediaTypeCounts(self).voice) },
-        { label: "Images (yours)", value: fmtInt(mediaTypeCounts(self).images) },
-        { label: "Videos (yours)", value: fmtInt(mediaTypeCounts(self).videos) },
-        { label: "Stickers (yours)", value: fmtInt(mediaTypeCounts(self).stickers) },
-        { label: "Documents & other", value: fmtInt(mediaTypeCounts(self).documents + mediaTypeCounts(self).other) },
-      ], CALC_FOOTER, "Counts are export placeholders (“<Media omitted>” etc.) — the media files themselves are not needed or read."),
+      metricsSlide("Media & Voice Notes · Excluded placeholders", "Left out of every count", [
+        { label: "Media placeholders excluded", value: fmtInt(mediaExcluded.length) },
+        { label: "Yours excluded", value: `${fmtInt(selfStat?.media ?? 0)} (${Math.round(mediaShare * 100)}% of your exported items)` },
+        { label: "Voice notes excluded (yours)", value: fmtInt(mediaTypeCounts(mediaExcluded.filter((m) => m.sender === selfName)).voice) },
+        { label: "Images excluded (yours)", value: fmtInt(mediaTypeCounts(mediaExcluded.filter((m) => m.sender === selfName)).images) },
+        { label: "Videos excluded (yours)", value: fmtInt(mediaTypeCounts(mediaExcluded.filter((m) => m.sender === selfName)).videos) },
+        { label: "Text messages counted", value: fmtInt(msgs.length) },
+      ], CALC_FOOTER, "“<Media omitted>” placeholders from “Without media” exports do not count as messages anywhere in this Wrapped — they are listed here only so you can see how much media the export left out."),
       metricsSlide("Messaging Rhythm · Calculated", "Your daily rhythm", [
         { label: "Your peak hour", value: selfHourLabel },
         { label: "Your peak weekday", value: selfWeekdayTop?.key ?? "—" },
@@ -706,13 +718,14 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
       ...(allEmojisTop.length
         ? [metricsSlide("Our Emojis · Calculated", "The chat’s visual language", allEmojisTop.map((e) => ({ label: e.emoji, value: `×${fmtInt(e.count)}` })), CALC_FOOTER, `You: ${fmtInt(selfEmoji)} emojis · ${otherName}: ${fmtInt(otherStat?.emoji ?? 0)}.`)]
         : []),
-      metricsSlide("Media & Voice Notes · Calculated", "Sending more than words", [
-        { label: `Your media messages`, value: `${fmtInt(selfStat?.media ?? 0)} (${self.length ? Math.round(((selfStat?.media ?? 0) / self.length) * 100) : 0}% of yours)` },
-        { label: `${otherName} media messages`, value: fmtInt(otherStat?.media ?? 0) },
-        { label: "Voice notes (both)", value: fmtInt(mediaTypeCounts(msgs).voice) },
-        { label: "Images + videos", value: fmtInt(mediaTypeCounts(msgs).images + mediaTypeCounts(msgs).videos) },
-        { label: "Stickers & documents", value: fmtInt(mediaTypeCounts(msgs).stickers + mediaTypeCounts(msgs).documents + mediaTypeCounts(msgs).other) },
-      ], CALC_FOOTER, "Counts are export placeholders — media files are not needed."),
+      metricsSlide("Media & Voice Notes · Excluded placeholders", "Left out of every count", [
+        { label: `Your media excluded`, value: `${fmtInt(selfStat?.media ?? 0)} (${self.length + (selfStat?.media ?? 0) > 0 ? Math.round(((selfStat?.media ?? 0) / (self.length + (selfStat?.media ?? 0))) * 100) : 0}% of your exported items)` },
+        { label: `${otherName} media excluded`, value: fmtInt(otherStat?.media ?? 0) },
+        { label: "Voice notes excluded (both)", value: fmtInt(mediaTypeCounts(mediaExcluded).voice) },
+        { label: "Images + videos excluded", value: fmtInt(mediaTypeCounts(mediaExcluded).images + mediaTypeCounts(mediaExcluded).videos) },
+        { label: "Stickers, documents & other excluded", value: fmtInt(mediaTypeCounts(mediaExcluded).stickers + mediaTypeCounts(mediaExcluded).documents + mediaTypeCounts(mediaExcluded).other) },
+        { label: "Text messages counted", value: fmtInt(msgs.length) },
+      ], CALC_FOOTER, "“<Media omitted>” placeholders do not count as messages anywhere in this Wrapped — listed here only to show what “Without media” left out."),
       metricsSlide("Late-Night Story · Calculated", "Who owns the night shift", [
         { label: "Your late-night msgs (11pm–2am)", value: `${fmtInt(selfStat?.late ?? 0)} (${Math.round(lateShare * 100)}%)` },
         { label: `${otherName} late-night msgs`, value: `${fmtInt(otherStat?.late ?? 0)} (${otherStat && otherStat.count ? Math.round((otherStat.late / otherStat.count) * 100) : 0}%)` },
@@ -837,14 +850,14 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
             ),
           ]
         : []),
-      metricsSlide("Group Media & Voice Notes · Calculated", "More than words", [
-        { label: "Media messages total", value: fmtInt(mediaTypeCounts(msgs).total) },
-        { label: "Voice notes", value: fmtInt(mediaTypeCounts(msgs).voice) },
-        { label: "Images + videos", value: fmtInt(mediaTypeCounts(msgs).images + mediaTypeCounts(msgs).videos) },
-        { label: "Stickers (yours)", value: fmtInt(mediaTypeCounts(self).stickers) },
-        { label: "Top media sender", value: `${[...members.values()].sort((a, b) => b.media - a.media)[0]?.name ?? "—"} · ${fmtInt([...members.values()].sort((a, b) => b.media - a.media)[0]?.media ?? 0)}` },
-        { label: "Your media messages", value: fmtInt(selfStat?.media ?? 0) },
-      ], CALC_FOOTER, "Counts are export placeholders — media files are not needed."),
+      metricsSlide("Group Media & Voice Notes · Excluded placeholders", "Left out of every count", [
+        { label: "Media placeholders excluded", value: fmtInt(mediaExcluded.length) },
+        { label: "Voice notes excluded", value: fmtInt(mediaTypeCounts(mediaExcluded).voice) },
+        { label: "Images + videos excluded", value: fmtInt(mediaTypeCounts(mediaExcluded).images + mediaTypeCounts(mediaExcluded).videos) },
+        { label: "Stickers excluded (yours)", value: fmtInt(mediaTypeCounts(mediaExcluded.filter((m) => m.sender === selfName)).stickers) },
+        { label: "Top media sender (excluded)", value: `${[...members.values()].sort((a, b) => b.media - a.media)[0]?.name ?? "—"} · ${fmtInt([...members.values()].sort((a, b) => b.media - a.media)[0]?.media ?? 0)}` },
+        { label: "Text messages counted", value: fmtInt(msgs.length) },
+      ], CALC_FOOTER, "“<Media omitted>” placeholders do not count as messages anywhere in this Wrapped — listed here only to show what “Without media” left out."),
       metricsSlide("Longest Group Conversations · Calculated", "Sessions that ran long", [
         { label: "Longest session", value: longestSession ? truncate(`${fmtInt(longestSession.count)} msgs · from ${dateLabel(longestSession.start)}`, 38) : "—" },
         { label: "Sessions (12h+ gaps)", value: fmtInt(totalSessionsAll) },
@@ -1164,14 +1177,15 @@ export function buildAiWrapped(parsed: ParsedChatGpt, template: CategoryMock): C
   // funny moments hall of fame (up to 3 labelled picks)
   const funCandidates: { score: number; label: string; text: string }[] = [];
   const pickFunny = (label: string, pred: (text: string) => boolean, bonus: (text: string) => number) => {
-    let best: { score: number; text: string } | null = null;
+    let best: { score: number; text: string; date: string } | null = null;
     for (const m of userMsgs) {
       const text = m.text.trim().replace(/\s+/g, " ");
       if (text.length < 25 || text.length > 240 || SENSITIVE_RE.test(text) || !pred(text)) continue;
       const score = bonus(text);
-      if (score > 0 && (!best || score > best.score)) best = { score, text };
+      if (score > 0 && (!best || score > best.score))
+        best = { score, text, date: m.time ? `${dateLabel(m.time)} · ` : "" };
     }
-    if (best) funCandidates.push({ score: best.score + 5, label, text: `“${truncate(best.text, 170)}”` });
+    if (best) funCandidates.push({ score: best.score + 5, label, text: `${best.date}“${truncate(best.text, 170)}”` });
   };
   pickFunny("Funniest prompt", (t) => /😂|🤣|\b(haha|lol|funniest|joke)\b/i.test(t), (t) => (/😂|🤣/.test(t) ? 4 : 3));
   pickFunny("Most unserious request", (t) => /\b(surprise me|pretend|imagine|act like)\b/i.test(t), () => 3);
