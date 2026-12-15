@@ -23,7 +23,103 @@ const slideVariants = {
   exit: (dir: number) => ({ opacity: 0, x: -56 * dir, scale: 0.97 }),
 };
 
-function SlideBody({ slide, category }: { slide: MockSlide; category: CategoryMock }) {
+const KIND_GHOST: Record<MockSlide["kind"], string> = {
+  opening: "2026",
+  numbers: "Numbers",
+  top: "Top",
+  personality: "You",
+  closing: "2026",
+};
+
+function Decor({ id, accent }: { id: CategoryMock["id"]; accent: string }) {
+  if (id === "whatsapp") {
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute top-[340px] -right-6 h-28 w-44 rotate-6 rounded-[1.6rem] border-2 border-white/15 bg-white/5 p-3">
+          <span className="block h-2.5 w-16 rounded-full bg-white/25" />
+          <span className="mt-2 block h-2.5 w-24 rounded-full bg-white/15" />
+          <span className="mt-2 block h-2.5 w-11 rounded-full" style={{ background: accent }} />
+        </div>
+        <div className="absolute top-[440px] -left-8 h-24 w-36 -rotate-6 rounded-[1.4rem] border-2 border-white/10 bg-white/5 p-3">
+          <span className="block h-2.5 w-14 rounded-full bg-white/20" />
+          <span className="mt-2 block h-2.5 w-20 rounded-full bg-white/10" />
+        </div>
+        <span className="font-display absolute top-24 -right-2 text-7xl font-black" style={{ color: accent }}>❝</span>
+      </div>
+    );
+  }
+  if (id === "opay") {
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -right-16 bottom-40 h-64 w-64 rounded-full border-[14px] opacity-30" style={{ borderColor: accent }} />
+        <div className="absolute -right-4 bottom-[220px] h-32 w-32 rounded-full border-2 opacity-40" style={{ borderColor: accent }} />
+        <div className="absolute bottom-[330px] -left-10 h-36 w-36 rounded-full border-[10px] border-white/10" />
+        <span className="font-display absolute top-24 right-6 text-6xl font-black" style={{ color: accent }}>₦</span>
+      </div>
+    );
+  }
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="dot-grid absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_65%)]" />
+      <span className="absolute top-28 right-8 text-4xl" style={{ color: accent }}>✦</span>
+      <span className="absolute top-64 right-24 text-2xl text-white/50">✦</span>
+      <span className="absolute top-[420px] left-8 text-3xl" style={{ color: accent }}>✧</span>
+      <span className="absolute right-10 bottom-52 text-xl text-white/40">✦</span>
+    </div>
+  );
+}
+
+function SlideBody({ slide, category, index }: { slide: MockSlide; category: CategoryMock; index: number }) {
+  if (slide.kind === "opening") {
+    return (
+      <div className="relative flex h-full flex-col px-6 pt-14 pb-8">
+        <Decor id={category.id} accent={category.accent} />
+        <motion.span
+          initial={{ opacity: 0, rotate: -10, scale: 0.8 }}
+          animate={{ opacity: 1, rotate: -3, scale: 1 }}
+          transition={{ type: "spring", stiffness: 160, damping: 14 }}
+          className="z-10 inline-flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-black tracking-[0.25em] text-black uppercase shadow-xl"
+          style={{ background: category.accent }}
+        >
+          ✳ {slide.eyebrow}
+        </motion.span>
+        <motion.h2
+          initial={{ opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12, type: "spring", stiffness: 110, damping: 17 }}
+          className="font-display z-10 mt-6 text-[54px] leading-[0.92] font-black tracking-tight text-white uppercase"
+        >
+          {slide.title}
+        </motion.h2>
+        <motion.svg
+          aria-hidden
+          viewBox="0 0 220 14"
+          className="z-10 mt-4 w-52"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.35, duration: 0.6, ease: "easeOut" }}
+          style={{ transformOrigin: "left" }}
+        >
+          <path d="M2 10 Q 30 2 58 9 T 114 9 T 170 8 T 218 9" fill="none" stroke={category.accent} strokeWidth="5" strokeLinecap="round" />
+        </motion.svg>
+        <motion.p
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28 }}
+          className="z-10 mt-5 max-w-[300px] text-[17px] leading-relaxed text-white/80"
+        >
+          {slide.body}
+        </motion.p>
+        <div className="z-10 mt-auto">
+          <span className="inline-block rounded-xl border border-dashed border-white/35 bg-black/25 px-3.5 py-2 text-[11px] font-bold tracking-[0.18em] text-white/75 uppercase">
+            Mock story — no real file yet
+          </span>
+          <p className="mt-4 text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
+        </div>
+      </div>
+    );
+  }
+
   if (slide.kind === "closing") {
     const personality = category.slides.find((s) => s.personality)?.personality;
     return (
@@ -31,18 +127,29 @@ function SlideBody({ slide, category }: { slide: MockSlide; category: CategoryMo
         <p className="text-[11px] font-bold tracking-[0.3em] text-white/70 uppercase">{slide.eyebrow}</p>
         <h2 className="text-3xl font-black tracking-tight text-white">{slide.title}</h2>
 
-        <div className="relative mt-2 h-[330px] w-full max-w-[290px]">
+        <div className="relative mt-2 h-[350px] w-full max-w-[300px]">
+          <div aria-hidden className="rays animate-spin-slow absolute top-1/2 left-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
           <CoverCanvas color={category.cardColor} accent={category.accent} />
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between py-10">
-            <p className="text-xs font-black tracking-[0.35em] text-white uppercase">Recaply</p>
-            <div>
-              <p className="text-[10px] font-bold tracking-[0.3em] text-white/70 uppercase">{category.name}</p>
-              <p className="mt-1 text-2xl font-black text-white italic">2026</p>
-              <p className="mt-1 text-sm font-bold" style={{ color: category.accent }}>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between py-11">
+            <div className="flex w-full items-center justify-between px-9">
+              <p className="font-display text-[12px] font-black tracking-[0.3em] text-white uppercase italic">Recaply</p>
+              <p className="rounded-full border border-white/35 bg-black/30 px-2.5 py-1 text-[9px] font-black tracking-[0.2em] text-white uppercase backdrop-blur-sm">
+                ✳ Wrapped
+              </p>
+            </div>
+            <div className="text-center">
+              <p className="text-[10px] font-black tracking-[0.3em] text-white/75 uppercase">{category.name}</p>
+              <p className="font-display text-stroke mt-1 text-5xl font-black tracking-tight">2026</p>
+              <p
+                className="mt-2 inline-block -rotate-2 rounded-full px-3.5 py-1.5 text-[12px] font-black tracking-wide text-black uppercase shadow-lg"
+                style={{ background: category.accent }}
+              >
                 {personality}
               </p>
             </div>
-            <p className="text-[11px] font-semibold tracking-widest text-white/80">{category.code}</p>
+            <p className="rounded-full border border-white/25 bg-black/35 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.2em] text-white backdrop-blur-sm">
+              {category.code}
+            </p>
           </div>
         </div>
 
@@ -56,7 +163,14 @@ function SlideBody({ slide, category }: { slide: MockSlide; category: CategoryMo
   }
 
   return (
-    <div className="flex h-full flex-col px-6 pt-16 pb-8">
+    <div className="relative flex h-full flex-col px-6 pt-14 pb-8" data-slide-index={index}>
+      <Decor id={category.id} accent={category.accent} />
+      <span
+        aria-hidden
+        className="text-stroke-faint font-display pointer-events-none absolute top-28 -right-3 rotate-90 text-6xl font-black tracking-tight uppercase [writing-mode:initial]"
+      >
+        {KIND_GHOST[slide.kind]}
+      </span>
       <motion.p
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -70,9 +184,7 @@ function SlideBody({ slide, category }: { slide: MockSlide; category: CategoryMo
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.12, type: "spring", stiffness: 120, damping: 18 }}
-        className={`mt-3 font-black tracking-tight text-white ${
-          slide.kind === "opening" ? "text-[44px] leading-[0.95]" : "text-4xl leading-[1.02]"
-        }`}
+        className="font-display z-10 mt-3 text-[34px] leading-[0.98] font-black tracking-tight text-white uppercase"
       >
         {slide.title}
       </motion.h2>
@@ -89,47 +201,60 @@ function SlideBody({ slide, category }: { slide: MockSlide; category: CategoryMo
       ) : null}
 
       {slide.stats ? (
-        <div className="mt-8 space-y-7">
+        <div className="z-10 mt-7 space-y-4">
           {slide.stats.map((stat, i) => (
             <motion.div
               key={stat.label}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.18 + i * 0.14 }}
+              initial={{ opacity: 0, y: 26, rotate: i === 1 ? 1.5 : -1 }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              transition={{ delay: 0.18 + i * 0.14, type: "spring", stiffness: 130, damping: 18 }}
+              className="relative overflow-hidden rounded-3xl border border-white/15 bg-white/[0.09] p-4 shadow-xl backdrop-blur-sm"
             >
-              <div className="text-[42px] leading-none font-black tracking-tight text-white">
+              <span aria-hidden className="absolute inset-y-0 left-0 w-2" style={{ background: category.accent }} />
+              <span aria-hidden className="font-display absolute -top-2 right-3 text-5xl font-black text-white/8 italic">
+                0{i + 1}
+              </span>
+              <div className="font-display pl-3 text-[38px] leading-none font-black tracking-tight" style={{ color: category.accent }}>
                 <CountUp stat={stat} />
               </div>
-              <p className="mt-2 text-sm font-bold tracking-wide text-white uppercase">{stat.label}</p>
-              <p className="mt-1 text-[13px] text-white/60">{stat.hint}</p>
+              <p className="mt-2 pl-3 text-[13px] font-black tracking-[0.14em] text-white uppercase">{stat.label}</p>
+              <p className="mt-1 pl-3 text-[12px] leading-snug text-white/60">{stat.hint}</p>
             </motion.div>
           ))}
         </div>
       ) : null}
 
       {slide.ranks ? (
-        <div className="mt-8 space-y-5">
+        <div className="z-10 mt-7 space-y-3.5">
           {slide.ranks.map((rank, i) => (
             <motion.div
               key={rank.label}
-              initial={{ opacity: 0, x: -18 }}
+              initial={{ opacity: 0, x: -24 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.15 + i * 0.1 }}
+              transition={{ delay: 0.15 + i * 0.1, type: "spring", stiffness: 130, damping: 19 }}
+              className="rounded-2xl border border-white/12 bg-black/25 p-3.5 backdrop-blur-sm"
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[15px] font-bold text-white">{rank.label}</p>
-                <p className="text-sm font-semibold whitespace-nowrap" style={{ color: category.accent }}>
-                  {rank.value}
-                </p>
-              </div>
-              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/15">
-                <motion.div
-                  className="h-full rounded-full"
-                  style={{ background: category.accent }}
-                  initial={{ width: "0%" }}
-                  animate={{ width: `${rank.percent}%` }}
-                  transition={{ delay: 0.3 + i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                />
+              <div className="flex items-center gap-3">
+                <span className="font-display w-8 shrink-0 text-2xl font-black italic" style={{ color: category.accent }}>
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="truncate text-[15px] font-bold text-white">{rank.label}</p>
+                    <p className="shrink-0 text-[12px] font-black whitespace-nowrap" style={{ color: category.accent }}>
+                      {rank.value}
+                    </p>
+                  </div>
+                  <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/12">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: `linear-gradient(90deg, ${category.accent}, rgba(255,255,255,0.85))` }}
+                      initial={{ width: "0%" }}
+                      animate={{ width: `${rank.percent}%` }}
+                      transition={{ delay: 0.3 + i * 0.12, duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  </div>
+                </div>
               </div>
             </motion.div>
           ))}
@@ -141,33 +266,40 @@ function SlideBody({ slide, category }: { slide: MockSlide; category: CategoryMo
           initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.3, type: "spring", stiffness: 140, damping: 16 }}
-          className="mt-8 space-y-4"
+          className="relative z-10 mt-6 space-y-4"
         >
+          <div aria-hidden className="rays animate-spin-slow pointer-events-none absolute -top-16 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full" />
           <div
-            className="inline-flex rounded-full px-4 py-2 text-sm font-black tracking-wide text-black uppercase"
+            className="font-display relative inline-flex -rotate-3 rounded-2xl px-5 py-3 text-xl font-black tracking-wide text-black uppercase shadow-2xl"
             style={{ background: category.accent }}
           >
-            {slide.personality}
+            ✳ {slide.personality}
           </div>
-          <p className="text-[15px] leading-relaxed text-white/75">{slide.evidence}</p>
+          <p className="relative text-[15px] leading-relaxed text-white/75">{slide.evidence}</p>
           {slide.moment ? (
-            <blockquote className="rounded-2xl border border-white/15 bg-white/10 p-4 text-[14px] leading-relaxed text-white/85 italic">
+            <blockquote className="relative -rotate-[0.5deg] rounded-2xl border border-white/20 bg-white/12 p-4 text-[14px] leading-relaxed text-white/90 italic backdrop-blur-sm">
               {slide.moment}
             </blockquote>
           ) : null}
           {slide.achievement ? (
-            <div className="rounded-2xl border border-white/15 bg-black/25 p-4">
-              <p className="text-[10px] font-black tracking-[0.25em] uppercase" style={{ color: category.accent }}>
-                ★ Achievement earned
-              </p>
-              <p className="mt-1 text-lg font-black text-white">{slide.achievement}</p>
-              <p className="text-[13px] text-white/65">{slide.achievementBody}</p>
+            <div
+              className="relative flex items-start gap-3 rounded-2xl border-2 border-dashed bg-black/35 p-4"
+              style={{ borderColor: category.accent }}
+            >
+              <span aria-hidden className="font-display text-3xl leading-none" style={{ color: category.accent }}>✳</span>
+              <div>
+                <p className="text-[10px] font-black tracking-[0.25em] uppercase" style={{ color: category.accent }}>
+                  Achievement earned
+                </p>
+                <p className="font-display mt-1 text-lg font-black tracking-tight text-white uppercase">{slide.achievement}</p>
+                <p className="text-[13px] text-white/65">{slide.achievementBody}</p>
+              </div>
             </div>
           ) : null}
         </motion.div>
       ) : null}
 
-      <div className="mt-auto pt-8">
+      <div className="z-10 mt-auto pt-8">
         <p className="text-[11px] leading-relaxed text-white/45">{slide.footnote}</p>
       </div>
     </div>
@@ -292,7 +424,7 @@ export default function WrappedStory({ category }: { category: CategoryMock }) {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="h-full"
           >
-            <SlideBody slide={slide} category={category} />
+            <SlideBody slide={slide} category={category} index={index} />
           </motion.div>
         </AnimatePresence>
       </div>

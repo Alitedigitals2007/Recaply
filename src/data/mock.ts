@@ -55,7 +55,7 @@ export const CATEGORIES: CategoryMock[] = [
     identity: "Your people, conversations and moments",
     tagline: "Messages, top chats, night-owl hours and earned badges.",
     accent: "#25d366",
-    gradient: "linear-gradient(160deg,#053b22 0%,#0a5c36 45%,#07130d 100%)",
+    gradient: "linear-gradient(155deg,#052e1b 0%,#075e38 32%,#0da968 58%,#123a5c 88%,#07130d 100%)",
     cardColor: "#0a5c36",
     code: "WRP-26-WA7K2",
     slides: [
@@ -115,7 +115,7 @@ export const CATEGORIES: CategoryMock[] = [
     identity: "Your money, movement and financial habits",
     tagline: "Inflow, outflow, categories and wallet-busy moments.",
     accent: "#ffd166",
-    gradient: "linear-gradient(160deg,#10261c 0%,#0f5132 42%,#1c2b12 78%,#090f0a 100%)",
+    gradient: "linear-gradient(155deg,#0b2418 0%,#14532d 34%,#7a5b12 66%,#ffd166 130%,#090f0a 100%)",
     cardColor: "#14532d",
     code: "WRP-26-OP4M9",
     slides: [
@@ -175,7 +175,7 @@ export const CATEGORIES: CategoryMock[] = [
     identity: "Your ideas, curiosity, projects and growth",
     tagline: "Prompts, topics, personality and AI achievements.",
     accent: "#a78bfa",
-    gradient: "linear-gradient(160deg,#1e1b4b 0%,#4c1d95 46%,#0c1a3a 100%)",
+    gradient: "linear-gradient(155deg,#1e1b4b 0%,#6d28d9 38%,#db2777 72%,#0ea5e9 115%,#0c1a3a 100%)",
     cardColor: "#4c1d95",
     code: "WRP-26-AI8X3",
     slides: [

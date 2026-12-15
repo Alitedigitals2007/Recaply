@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-body), ui-sans-system, system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), ui-sans-system, sans-serif;
 }
 
 html {
@@ -9,14 +10,15 @@ html {
 }
 
 body {
-  background: #070812;
+  background: #050510;
   color: #f8f8ff;
   font-family: var(--font-sans);
+  overflow-x: hidden;
 }
 
 ::selection {
-  background: #a78bfa;
-  color: #070812;
+  background: #ffd166;
+  color: #050510;
 }
 
 button:focus-visible,
@@ -25,8 +27,94 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* film grain over everything — kills the flat “template” feel */
+.noise::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* outlined display type */
+.text-stroke {
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.85);
+  color: transparent;
+}
+.text-stroke-faint {
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.22);
+  color: transparent;
+}
+
+/* marquee strip */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 22s linear infinite;
+}
+
+/* slow rotating badge / star-burst */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 14s linear infinite;
+}
+
+/* gentle float for hero chips */
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-12px) rotate(var(--tilt, 0deg)); }
+}
+.animate-floaty {
+  animation: floaty 5s ease-in-out infinite;
+}
+
+/* holographic sheen sweep (collectible cards) */
+.holo-shine {
+  position: relative;
+  overflow: hidden;
+}
+.holo-shine::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.05) 56%,
+    transparent 62%
+  );
+  transform: translateX(-70%) rotate(8deg);
+  transition: transform 0.9s ease;
+}
+.group:hover .holo-shine::before,
+.holo-shine:hover::before {
+  transform: translateX(70%) rotate(8deg);
+}
+
+/* conic rays behind badges */
+.rays {
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.16) 0deg 10deg, transparent 10deg 24deg);
+  mask-image: radial-gradient(circle, black 0%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle, black 0%, transparent 68%);
+}
+
+/* dotted grid backdrop */
+.dot-grid {
+  background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
+  .animate-marquee, .animate-spin-slow, .animate-floaty { animation: none; }
 }
