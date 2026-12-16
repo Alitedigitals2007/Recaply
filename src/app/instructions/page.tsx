@@ -57,7 +57,7 @@ export default async function InstructionsPage({
         </section>
 
         <section aria-label={guide.title} className="mt-6 rounded-[2rem] border border-white/15 bg-white/[0.045] p-5 backdrop-blur sm:p-6">
-          <h2 className="font-display text-xl font-black tracking-tight uppercase">Get your data — quick version</h2>
+          <h2 className="font-display text-xl font-black tracking-tight uppercase">{guide.title}</h2>
           <p className="mt-1.5 text-[13px] font-semibold" style={{ color: template.accent }}>
             {guide.accepted}
           </p>

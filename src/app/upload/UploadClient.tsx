@@ -150,7 +150,6 @@ export default function UploadClient({ kind: kindId, username }: { kind: Wrapped
         <RealWrappedPanel
           category={template}
           kind={kind.kind}
-          compact
           hasReal={results.length > 0}
           onResults={handleResults}
           onClear={() => {

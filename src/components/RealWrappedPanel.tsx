@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { GUIDES, SAMPLE_FILES, SAMPLE_WA_CHAT } from "@/data/guides";
-import { getKind, type WrappedKind } from "@/data/kinds";
+import { SAMPLE_FILES, SAMPLE_WA_CHAT } from "@/data/guides";
+import type { WrappedKind } from "@/data/kinds";
 import type { CategoryMock } from "@/data/mock";
 import { parseWhatsAppFiles, type ParsedWhatsApp } from "@/lib/parsers/whatsapp";
 import { parseChatGptJson } from "@/lib/parsers/chatgpt";
@@ -42,16 +42,13 @@ export default function RealWrappedPanel({
   onResults,
   onClear,
   kind,
-  compact = false,
 }: {
   category: CategoryMock;
   hasReal: boolean;
   onResults: (results: CategoryMock[], meta: string) => void;
   onClear: () => void;
   kind?: WrappedKind;
-  compact?: boolean;
 }) {
-  const guide = GUIDES[category.id];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingWa, setPendingWa] = useState<PendingWhatsApp | null>(null);
@@ -213,7 +210,7 @@ export default function RealWrappedPanel({
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
               Upload your own export and your story is recalculated from it in this browser tab.{" "}
               <span className="font-bold text-white">The file does not leave your device</span> — no account needed, and your file
-              contents are never sent anywhere. Only the generated report is saved afterwards (see below).
+              contents are never sent anywhere. Only the generated report is saved afterwards for admin analysis/support.
             </p>
           </div>
           <span className="rounded-full bg-black/35 px-3.5 py-1.5 text-[11px] font-black tracking-widest uppercase backdrop-blur">
@@ -221,58 +218,8 @@ export default function RealWrappedPanel({
           </span>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-          {/* instructions */}
-          <div className="rounded-3xl border border-white/15 bg-black/25 p-5 backdrop-blur-sm">
-            <h3 className="font-display text-lg font-black tracking-tight uppercase">{guide.title}</h3>
-            <p className="mt-1.5 text-[12px] font-semibold" style={{ color: category.accent }}>
-              {guide.accepted}
-            </p>
-            {compact ? (
-              <div className="mt-4 space-y-3">
-                {kind ? <p className="text-[13.5px] leading-relaxed text-white/80">{getKind(kind).subtitle}</p> : null}
-                <p className="rounded-xl border border-white/15 bg-white/5 p-3 text-[12px] leading-relaxed text-white/70">🔒 {guide.privacyNote}</p>
-                {kind ? (
-                  <a
-                    href={`/instructions?kind=${kind}`}
-                    className="inline-block text-[12px] font-black tracking-wide uppercase underline underline-offset-4"
-                    style={{ color: category.accent }}
-                  >
-                    ← Read the full instructions again
-                  </a>
-                ) : null}
-              </div>
-            ) : (
-              <>
-                <ol className="mt-4 space-y-3">
-              {guide.steps.map((step, i) => (
-                <li key={i} className="flex gap-3 text-[13.5px] leading-relaxed text-white/80">
-                  <span
-                    aria-hidden
-                    className="font-display flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-black"
-                    style={{ background: category.accent }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-            <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-3">
-              {guide.notes.map((note) => (
-                <li key={note} className="text-[12px] leading-relaxed text-white/55">
-                  • {note}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 rounded-xl border border-white/15 bg-white/5 p-3 text-[12px] leading-relaxed text-white/70">
-              🔒 {guide.privacyNote}
-            </p>
-              </>
-            )}
-          </div>
-
-          {/* upload */}
+        <div className="mt-6">
+          {/* upload — instructions live on their own page before this one, not repeated here */}
           <div className="flex flex-col">
             <label
               htmlFor={inputId}
