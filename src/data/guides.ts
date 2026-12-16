@@ -11,59 +11,41 @@ export interface CategoryGuide {
 export const GUIDES: Record<CategoryId, CategoryGuide> = {
   whatsapp: {
     title: "How to export a WhatsApp chat",
-    accepted: "Accepted here: exported chat `.txt` file, or `.zip` containing one/more `.txt` chats. Media is optional — “Without media” works perfectly.",
+    accepted: "Accepted: chat export `.txt`, or `.zip` of chats. Choose “Without media” — it works perfectly.",
     privacyNote:
-      "A chat export contains private messages and people's names. Only export chats you have the right to share with yourself for analysis, keep the file private, and delete it when you're done. The file is parsed in your browser and is never uploaded; the calculated report is saved automatically to Recaply's database for admin analysis/support (admin views are audit-logged).",
+      "Only export chats you have the right to analyse, and keep the file private. It’s parsed in your browser and never uploaded — only the calculated report is saved (admin views are audit-logged).",
     steps: [
-      "Open WhatsApp and go to the chat or group you want to analyse. You can repeat this for several chats and upload them together.",
-      "Android: tap ⋮ (menu) → More → Export chat. iPhone: tap the chat/group name at the top → Export Chat.",
-      "Choose “Without media” (smaller and faster — all text statistics stay the same).",
-      "Save the downloaded .txt file (or ZIP) to your device — e.g. Files/Downloads, or send it to yourself in a safe place.",
-      "Come back here, select WhatsApp Wrapped above, and upload that file. If the chat has more than one person, you'll be asked which name is you.",
-      "One 1-to-1 chat file creates a Chat Wrapped; one group file creates a Group Wrapped. Upload several chats (or a ZIP of them) and you also get a Whole WhatsApp Wrapped combining everything — pick any of the stories above the phone.",
+      "Open the chat/group → tap ⋮ (Android) or its name at the top (iPhone) → Export chat.",
+      "Choose “Without media” and save the `.txt` (or ZIP).",
+      "Upload it on the next page — if asked, tap “I’m …” for your name in the chat.",
+      "One chat = one story. Several chats (or a ZIP) also give you a combined Whole WhatsApp Wrapped.",
     ],
-    notes: [
-      "Coverage is honest: a selected-chat export is not your entire WhatsApp history, and the story says so.",
-      "Chat/Group stories use that chat's own numbers and highlights; Whole WhatsApp combines all uploaded chats.",
-      "System messages (joins, encryption notices…) are excluded from counts.",
-      "Media placeholders (“<Media omitted>” from “Without media” exports) do NOT count as messages — they are excluded from every statistic and shown only as an excluded count on the Media card.",
-    ],
+    notes: ["Only the chats you export are analysed — your story says so."],
   },
   opay: {
     title: "How to download your OPay statement",
-    accepted: "Accepted here: CSV or XLSX transaction export with headers (Date, Description/Narration, Debit, Credit, Status…).",
+    accepted: "Accepted: CSV or XLSX statement export.",
     privacyNote:
-      "Only download your statement inside the official OPay app while signed in yourself. Recaply will NEVER ask for your password, PIN, OTP, card details or login — if any site asks for those, close it. Keep the file private and delete it after use. The file itself is never uploaded; the calculated report is saved automatically for admin analysis/support (admin views are audit-logged).",
+      "Only download inside the official OPay app. Recaply will NEVER ask for your password, PIN or OTP. Your file is never uploaded — only the calculated report is saved.",
     steps: [
-      "Open the official OPay app and sign in to your own account.",
-      "Go to Me/Profile → Transaction History, then Statement / Bank Statement (exact wording varies by app version).",
-      "Choose the period you want analysed, then Download/Export.",
-      "If the app offers CSV or Excel/XLSX, choose that — this step parses those formats. If it only offers PDF, save the PDF for your records; PDF parsing is the immediate next upgrade.",
-      "Upload the CSV/XLSX file here. Failed, pending and reversed transactions are always reported separately — never counted as spending.",
+      "Open the official OPay app and sign in yourself.",
+      "Me/Profile → Transaction History → Statement. Pick your period.",
+      "Download/Export as CSV or Excel (XLSX). PDF-only for now? Keep the file — PDF support is coming.",
+      "Upload the file on the next page.",
     ],
-    notes: [
-      "Credits are not automatically salary or income — the report never calls them earnings.",
-      "Categories come only from the narration text. Anything unclear stays “Uncategorised” instead of being guessed.",
-      "The report covers only the uploaded statement period — tell users that before sharing any number.",
-    ],
+    notes: ["Failed/pending transactions are reported separately — never as spending."],
   },
   ai: {
     title: "How to export your ChatGPT data",
-    accepted: "Accepted here: the ChatGPT export ZIP, or the extracted `conversations.json` inside it.",
+    accepted: "Accepted: the ChatGPT export ZIP, or the `conversations.json` inside it.",
     privacyNote:
-      "Your export can contain sensitive account information — download it somewhere private, keep the link/file secure, and delete copies you no longer need. The ZIP/JSON is parsed in your browser and is never uploaded; the calculated report is saved automatically for admin analysis/support (admin views are audit-logged).",
+      "Your export can be sensitive — keep it private. It’s parsed in your browser and never uploaded; only the calculated report is saved.",
     steps: [
-      "On the web: sign in at chatgpt.com → open your profile menu → Settings → Data controls → Export data → Export → Confirm export. (In the app: Settings → Data controls → Export data.)",
-      "Wait for the email/SMS saying your export is ready — it can take up to 7 days. Download it promptly: settings-export links expire after 24 hours, and you must be signed in to the same account.",
-      "Unzip the download somewhere private. You'll find an export viewer (`index.html`) plus `conversations.json` with your chat history.",
-      "Upload the ZIP itself here (easiest), or upload the extracted `conversations.json`.",
-      "Work/Business/Edu workspaces: self-service export may not be available — use the Privacy Portal route from OpenAI's help page, or ask your workspace admin.",
+      "chatgpt.com → profile → Settings → Data controls → Export data.",
+      "Wait for the ready email (can take a few days), then download promptly — links expire after 24 hours.",
+      "Upload the ZIP here (easiest), or the extracted `conversations.json`.",
     ],
-    notes: [
-      "Prompts (you) and responses (assistant) are counted separately; regenerated branches are not double-counted.",
-      "Exact “time spent” is never claimed — the export has no reliable session durations.",
-      "Topics are grouped with transparent keyword rules shown in the story — not AI guesses.",
-    ],
+    notes: ["Work/Business accounts may need your workspace admin for export."],
   },
 };
 

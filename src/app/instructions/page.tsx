@@ -3,17 +3,6 @@ import { GUIDES } from "@/data/guides";
 import { CATEGORIES } from "@/data/mock";
 import { getKind } from "@/data/kinds";
 
-const KIND_INTRO: Record<string, string> = {
-  "whatsapp-full":
-    "Export several chats (or a ZIP containing them) with “Without media”. Back here you upload them together and get one combined Whole WhatsApp Wrapped — plus a separate Chat/Group story for each chat inside.",
-  "whatsapp-chat":
-    "Export exactly one one-to-one chat with “Without media”. You will get a Chat Wrapped for that conversation — repeat the flow for each friend to explore them one by one.",
-  "whatsapp-group":
-    "Export one group chat with “Without media”. You will get a Group Wrapped for that group — its members, rankings and awards. Group analysis is only for you, the uploader.",
-  opay: "Download a CSV/XLSX statement inside the official OPay app. PDF parsing is the next upgrade — if your app only offers PDF, keep the file safe and tell us.",
-  ai: "Request your ChatGPT data export, then upload the ZIP (or its conversations.json) on the next page.",
-};
-
 const STEP_LABELS = ["Your name", "Select", "Instructions", "Upload", "Your Wrapped"];
 
 export default async function InstructionsPage({
@@ -55,45 +44,40 @@ export default async function InstructionsPage({
           </ol>
         </div>
 
-        <section className="pt-10">
+        <section className="pt-7">
           <p className="text-[11px] font-black tracking-[0.3em] uppercase" style={{ color: template.accent }}>
             Step 3 · Instructions{name?.trim() ? ` · for ${name.trim()}` : ""}
           </p>
-          <h1 className="font-display mt-3 text-5xl leading-[0.95] font-black tracking-tight uppercase sm:text-6xl">
+          <h1 className="font-display mt-2.5 text-4xl leading-[0.95] font-black tracking-tight uppercase sm:text-5xl">
             {kind.title}
           </h1>
-          <p className="mt-3 text-lg font-semibold" style={{ color: template.accent }}>
+          <p className="mt-2 text-base font-semibold" style={{ color: template.accent }}>
             {kind.subtitle}
           </p>
-          <p className="mt-4 max-w-2xl text-[15.5px] leading-relaxed text-white/70">{KIND_INTRO[kind.kind]}</p>
         </section>
 
-        <section aria-label={guide.title} className="mt-10 rounded-[2rem] border border-white/15 bg-white/[0.045] p-6 backdrop-blur sm:p-7">
-          <h2 className="font-display text-2xl font-black tracking-tight uppercase">Get your data</h2>
-          <p className="mt-2 text-[13px] font-semibold" style={{ color: template.accent }}>
+        <section aria-label={guide.title} className="mt-6 rounded-[2rem] border border-white/15 bg-white/[0.045] p-5 backdrop-blur sm:p-6">
+          <h2 className="font-display text-xl font-black tracking-tight uppercase">Get your data — quick version</h2>
+          <p className="mt-1.5 text-[13px] font-semibold" style={{ color: template.accent }}>
             {guide.accepted}
           </p>
-          <ol className="mt-6 space-y-4">
+          <ol className="mt-5 space-y-3">
             {guide.steps.map((step, i) => (
-              <li key={i} className="flex gap-3.5 text-[15px] leading-relaxed text-white/85">
-                <span aria-hidden className="font-display flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-black" style={{ background: template.accent }}>
+              <li key={i} className="flex gap-3 text-[14.5px] leading-relaxed text-white/85">
+                <span aria-hidden className="font-display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-black" style={{ background: template.accent }}>
                   {i + 1}
                 </span>
                 <span>{step}</span>
               </li>
             ))}
           </ol>
-          <ul className="mt-6 space-y-2 border-t border-white/10 pt-4">
-            {guide.notes.map((note) => (
-              <li key={note} className="text-[13px] leading-relaxed text-white/60">
-                • {note}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 rounded-2xl border border-white/15 bg-white/5 p-4 text-[13px] leading-relaxed text-white/75">🔒 {guide.privacyNote}</p>
+          <p className="mt-4 border-t border-white/10 pt-3 text-[12.5px] leading-relaxed text-white/55">
+            • {guide.notes[0]}
+          </p>
+          <p className="mt-3.5 rounded-2xl border border-white/15 bg-white/5 p-3.5 text-[12.5px] leading-relaxed text-white/70">🔒 {guide.privacyNote}</p>
         </section>
 
-        <div className="flex flex-wrap items-center gap-3 py-10">
+        <div className="flex flex-wrap items-center gap-3 py-7">
           <Link
             href={`/upload?kind=${kind.kind}${nameQuery}`}
             className="font-display rounded-full px-7 py-3.5 text-sm font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:-translate-y-0.5"
