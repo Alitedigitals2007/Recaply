@@ -35,6 +35,7 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS wrapped_jobs (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id uuid,
+    user_name text,
     category text NOT NULL,
     kind text,
     code text NOT NULL,
@@ -88,6 +89,18 @@ const DDL = [
     requested_at timestamptz NOT NULL DEFAULT now(),
     completed_at timestamptz
   )`,
+  // columns added after the first deploy (idempotent no-ops on fresh DBs)
+  `ALTER TABLE wrapped_jobs ADD COLUMN IF NOT EXISTS user_name text`,
+  `CREATE TABLE IF NOT EXISTS reviews (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    report_code text,
+    category text,
+    kind text,
+    username text,
+    rating integer,
+    review text,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
   `CREATE TABLE IF NOT EXISTS ai_settings (
     id integer PRIMARY KEY DEFAULT 1,
     provider text NOT NULL DEFAULT 'gemini',
@@ -105,6 +118,7 @@ const DDL = [
   `CREATE INDEX IF NOT EXISTS idx_wrapped_jobs_category ON wrapped_jobs(category)`,
   `CREATE INDEX IF NOT EXISTS idx_wrapped_reports_code ON wrapped_reports(code)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_reviews_created ON reviews(created_at DESC)`,
 ];
 
 /** Idempotently create tables when DATABASE_URL is present (also committed as a migration SQL file). */

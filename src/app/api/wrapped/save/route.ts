@@ -30,6 +30,7 @@ export async function POST(req: Request) {
     category?: string;
     kind?: string;
     code?: string;
+    username?: string;
     fileType?: string;
     fileSizeBytes?: number;
     durationMs?: number;
@@ -77,6 +78,7 @@ export async function POST(req: Request) {
       const insertedJobs = await db
         .insert(wrappedJobs)
         .values({
+          userName: str(body.username, 60),
           category,
           kind: str(body.kind, 60),
           code,

@@ -4,9 +4,11 @@ Design prototype built from [`wrapped-platform-specification.md`](./wrapped-plat
 
 ## What this is
 
-- Landing page with a picker for all 3 categories: WhatsApp Wrapped, OPay Wrapped, AI Wrapped
-- Mobile vertical story per category — Full WhatsApp / Chat / Group / OPay have ~17 cards each, AI has its full expanded set (20+). Flow: **Select type → Instructions (simple) → Upload → Story page**. Funny/Achievement cards only appear when the real data earns them (no empty cards)
-- **PNG download on every card** (⭳ button) and **generative music** per category (♪ button, original WebAudio loops — no copyrighted audio; starts only on tap)
+- Landing page: **name first** (Step 1 — type your name, no account) → picker for all 3 categories: WhatsApp Wrapped, OPay Wrapped, AI Wrapped
+- Mobile vertical story per category — Full WhatsApp / Chat / Group / OPay have ~17 cards each, AI has its full expanded set (20+). Flow: **Your name → Select type → Instructions (simple) → Upload → report auto-opens on the story page**. Funny/Achievement cards only appear when the real data earns them (no empty cards)
+- **PNG download on every card** (⭳ button) and **generative music** per category (labelled ♪ Music pill; original WebAudio band — pads + bass + drums + lead melody, no copyrighted audio; starts only on the big ▶ Play tap)
+- **Story controls:** a big ▶ Play button up top (not buried at the bottom) starts music + story; a big labelled ❚❚ Pause/▶ Play pill at the bottom, tap-the-card, and Space all pause/resume easily
+- **End-of-Wrapped review (optional):** after the closing card, visitors can leave a star rating and/or a short review — each optional, “Skip” sends nothing — sent to the admin at `/admin/reviews`
 - Animation: **Motion** (story/UI), **GSAP** (count-up numbers), **React Three Fiber + Drei** (lazy-loaded 3D closing card)
 - **Step R1 — real local parsers:** in-app “Get your data” instructions for each category, plus
   upload + parse in the browser (nothing leaves the device, no account yet):
@@ -23,7 +25,7 @@ Design prototype built from [`wrapped-platform-specification.md`](./wrapped-plat
   line on the upload page. Admin views of full reports are **audit-logged**.
 - **Admin login is env-only:** set `ADMIN_USERNAME` (or `ADMIN_EMAIL`), `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in Vercel env vars
   (locally: your own `.env.local`) — **never in code/git/chat**. See `.env.example`.
-- Pages: Overview · Wrapped Reports (full report + soft-delete) · Jobs & Processing · Analytics · Users & Consents · Settings (**add/test the AI provider API key here** — encrypted at rest, masked in UI) · Audit Logs.
+- Pages: Overview · Wrapped Reports (full report + soft-delete) · Jobs & Processing (incl. the visitor’s typed name) · Analytics · **Reviews & ratings** (optional end-of-Wrapped reviews) · Users & Consents · Settings (**add/test the AI provider API key here** — encrypted at rest, masked in UI) · Audit Logs.
 - Tables are created idempotently on first DB use; versioned SQL is in `db/migrations/0000_init.sql` (Drizzle schema in `src/db/schema.ts`).
 
 ## Run it

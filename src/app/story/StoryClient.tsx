@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import WrappedStory from "@/components/WrappedStory";
 import type { CategoryMock } from "@/data/mock";
 import { KINDS, type WrappedKind } from "@/data/kinds";
+import { getStoredUsername } from "@/lib/username";
 
 function kindForResult(result: CategoryMock): WrappedKind {
   if (result.name === "Chat Wrapped") return "whatsapp-chat";
@@ -14,9 +15,12 @@ function kindForResult(result: CategoryMock): WrappedKind {
   return "ai";
 }
 
+const noopSubscribe = () => () => {};
+
 export default function StoryClient({ code }: { code?: string }) {
   const [result, setResult] = useState<CategoryMock | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const displayName = useSyncExternalStore(noopSubscribe, getStoredUsername, () => null);
 
   useEffect(() => {
     if (!code) {
@@ -81,6 +85,7 @@ export default function StoryClient({ code }: { code?: string }) {
         </Link>
         <p className="hidden text-[11px] font-black tracking-[0.25em] text-white/50 uppercase sm:block">
           {result.name} · {result.code}
+          {displayName ? ` · for ${displayName}` : ""}
         </p>
         <Link
           href={`/upload?kind=${kind.kind}`}
@@ -97,13 +102,14 @@ export default function StoryClient({ code }: { code?: string }) {
           className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-3xl"
           style={{ background: result.accent }}
         />
-        <div className="relative h-[100dvh] overflow-hidden sm:h-[860px] sm:rounded-[2.6rem] sm:ring-1 sm:ring-white/20">
-          <WrappedStory key={result.code} category={result} autoplayMusic />
+        <div className="relative h-[calc(100dvh-68px)] overflow-hidden sm:h-[860px] sm:rounded-[2.6rem] sm:ring-1 sm:ring-white/20">
+          <WrappedStory key={result.code} category={result} displayName={displayName} />
         </div>
       </div>
 
       <p className="mx-auto max-w-md px-5 pb-8 text-center text-[12px] leading-relaxed text-white/45">
-        Music tries to start on entry — if your browser blocks it, tap ♪ once. ⭳ PNG saves the current card as an image.
+        Tap the big ▶ Play button up top to start your story with music. The big Pause button — or tapping the card — pauses anytime.
+        At the very end you can leave an optional star rating/review for the admin. ⭳ PNG saves the current card as an image.
       </p>
     </main>
   );

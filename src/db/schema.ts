@@ -14,6 +14,8 @@ import {
 export const wrappedJobs = pgTable("wrapped_jobs", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id"),
+  /** Display name the visitor typed first on the home page (no account — just a name). */
+  userName: text("user_name"),
   category: text("category").notNull(),
   kind: text("kind"),
   code: text("code").notNull(),
@@ -73,6 +75,18 @@ export const deletionRequests = pgTable("deletion_requests", {
   status: text("status").notNull().default("requested"),
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
+});
+
+/** Optional end-of-Wrapped review/rating, sent to the admin. Rating and text are each optional. */
+export const reviews = pgTable("reviews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reportCode: text("report_code"),
+  category: text("category"),
+  kind: text("kind"),
+  username: text("username"),
+  rating: integer("rating"),
+  review: text("review"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const aiSettings = pgTable("ai_settings", {

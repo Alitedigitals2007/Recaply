@@ -46,6 +46,7 @@ async function JobsTable({ db }: { db: Db }) {
         <thead>
           <tr className="border-b border-white/10 text-[11px] font-black tracking-[0.18em] text-white/50 uppercase">
             <th className="px-5 py-3.5">Code</th>
+            <th className="px-5 py-3.5">Name</th>
             <th className="px-5 py-3.5">Type</th>
             <th className="px-5 py-3.5">Status</th>
             <th className="px-5 py-3.5">Format</th>
@@ -59,6 +60,7 @@ async function JobsTable({ db }: { db: Db }) {
           {rows.map((j) => (
             <tr key={j.id} className="hover:bg-white/[0.03]">
               <td className="px-5 py-3 font-mono text-[12.5px] font-bold text-amber-200">{j.code}</td>
+              <td className="px-5 py-3 font-bold whitespace-nowrap text-white/85">{j.userName ?? "—"}</td>
               <td className="px-5 py-3 text-white/85">{j.kind ?? j.category}</td>
               <td className="px-5 py-3">
                 <span className={`rounded-full px-2.5 py-1 text-[10px] font-black tracking-widest uppercase ${j.status === "completed" ? "bg-emerald-400/20 text-emerald-200" : "bg-red-400/20 text-red-200"}`}>{j.status}</span>

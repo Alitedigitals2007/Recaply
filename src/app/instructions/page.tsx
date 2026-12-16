@@ -14,14 +14,15 @@ const KIND_INTRO: Record<string, string> = {
   ai: "Request your ChatGPT data export, then upload the ZIP (or its conversations.json) on the next page.",
 };
 
-const STEP_LABELS = ["Select", "Instructions", "Upload", "Your Wrapped"];
+const STEP_LABELS = ["Your name", "Select", "Instructions", "Upload", "Your Wrapped"];
 
 export default async function InstructionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string }>;
+  searchParams: Promise<{ kind?: string; name?: string }>;
 }) {
-  const { kind: kindParam } = await searchParams;
+  const { kind: kindParam, name } = await searchParams;
+  const nameQuery = name?.trim() ? `&name=${encodeURIComponent(name.trim())}` : "";
   const kind = getKind(kindParam);
   const template = CATEGORIES.find((c) => c.id === kind.category) ?? CATEGORIES[0];
   const guide = GUIDES[kind.category];
@@ -42,9 +43,9 @@ export default async function InstructionsPage({
             {STEP_LABELS.map((label, i) => (
               <li key={label} className="flex items-center gap-1.5">
                 <span
-                  aria-current={i === 1 ? "step" : undefined}
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide uppercase ${i === 1 ? "text-black" : "border border-white/20 text-white/55"}`}
-                  style={i === 1 ? { background: template.accent } : undefined}
+                  aria-current={i === 2 ? "step" : undefined}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide uppercase ${i === 2 ? "text-black" : "border border-white/20 text-white/55"}`}
+                  style={i === 2 ? { background: template.accent } : undefined}
                 >
                   {i + 1}. {label}
                 </span>
@@ -56,7 +57,7 @@ export default async function InstructionsPage({
 
         <section className="pt-10">
           <p className="text-[11px] font-black tracking-[0.3em] uppercase" style={{ color: template.accent }}>
-            Step 2 · Instructions
+            Step 3 · Instructions{name?.trim() ? ` · for ${name.trim()}` : ""}
           </p>
           <h1 className="font-display mt-3 text-5xl leading-[0.95] font-black tracking-tight uppercase sm:text-6xl">
             {kind.title}
@@ -94,7 +95,7 @@ export default async function InstructionsPage({
 
         <div className="flex flex-wrap items-center gap-3 py-10">
           <Link
-            href={`/upload?kind=${kind.kind}`}
+            href={`/upload?kind=${kind.kind}${nameQuery}`}
             className="font-display rounded-full px-7 py-3.5 text-sm font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:-translate-y-0.5"
             style={{ background: template.accent }}
           >

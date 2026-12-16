@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/admin/wrapped", label: "Wrapped Reports" },
   { href: "/admin/jobs", label: "Jobs & Processing" },
   { href: "/admin/analytics", label: "Analytics" },
+  { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/users", label: "Users & Consents" },
   { href: "/admin/settings", label: "Settings & AI API" },
   { href: "/admin/audit", label: "Audit Logs" },

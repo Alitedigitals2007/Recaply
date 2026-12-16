@@ -93,7 +93,17 @@ function Decor({ id, accent }: { id: CategoryMock["id"]; accent: string }) {
   );
 }
 
-function SlideBody({ slide, category, index }: { slide: MockSlide; category: CategoryMock; index: number }) {
+function SlideBody({
+  slide,
+  category,
+  index,
+  displayName,
+}: {
+  slide: MockSlide;
+  category: CategoryMock;
+  index: number;
+  displayName?: string | null;
+}) {
   if (slide.kind === "opening") {
     return (
       <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-14 pb-8">
@@ -107,6 +117,11 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         >
           ✳ {slide.eyebrow}
         </motion.span>
+        {displayName ? (
+          <span className="z-10 mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/30 bg-black/30 px-3.5 py-1.5 text-[11px] font-black tracking-[0.18em] text-white uppercase backdrop-blur">
+            ♪ For {displayName}
+          </span>
+        ) : null}
         <motion.h2
           initial={{ opacity: 0, y: 26 }}
           animate={{ opacity: 1, y: 0 }}
@@ -178,6 +193,11 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
         </div>
 
         <p className="max-w-sm text-[15px] leading-relaxed text-white/85">{slide.summary}</p>
+        {displayName ? (
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/30 px-3.5 py-1.5 text-[11px] font-black tracking-[0.18em] text-white uppercase backdrop-blur">
+            ♪ Wrapped for {displayName}
+          </p>
+        ) : null}
         <p className="mt-3 max-w-sm text-[11px] leading-relaxed text-white/50">{slide.footnote}</p>
         <p className="mt-2 text-[11px] font-bold tracking-widest text-white/60 uppercase">
           Prototype — sharing & PDF come in a later step
@@ -523,9 +543,164 @@ function SlideBody({ slide, category, index }: { slide: MockSlide; category: Cat
   );
 }
 
-export default function WrappedStory({ category, autoplayMusic = false }: { category: CategoryMock; autoplayMusic?: boolean }) {
+/**
+ * End-of-Wrapped review step (shown after the closing card): an OPTIONAL star
+ * rating and/or short review that is sent to the Recaply admin (/admin/reviews).
+ * Visitors can tap Skip and nothing is sent.
+ */
+function ReviewPanel({
+  category,
+  displayName,
+  onRestart,
+}: {
+  category: CategoryMock;
+  displayName?: string | null;
+  onRestart: () => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "skipped" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const hasSomething = rating > 0 || text.trim().length > 0;
+
+  async function send() {
+    if (!hasSomething || status === "sending") return;
+    setStatus("sending");
+    setError(null);
+    try {
+      const res = await fetch("/api/wrapped/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: category.code,
+          category: category.id,
+          username: displayName ?? undefined,
+          rating: rating > 0 ? rating : undefined,
+          review: text.trim() ? text.trim() : undefined,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Could not send your review right now.");
+      }
+      setStatus("sent");
+    } catch (e) {
+      setStatus("error");
+      setError(e instanceof Error ? e.message : "Could not send your review right now.");
+    }
+  }
+
+  if (status === "sent" || status === "skipped") {
+    return (
+      <div className="nice-scroll relative flex h-full flex-col items-center justify-center overflow-y-auto px-6 pt-14 pb-8 text-center">
+        <span aria-hidden className="font-display text-6xl" style={{ color: category.accent }}>
+          {status === "sent" ? "✓" : "♪"}
+        </span>
+        <h2 className="font-display mt-5 text-[34px] leading-[1.0] font-black tracking-tight break-words text-white uppercase">
+          {status === "sent" ? "Review sent!" : "No worries!"}
+        </h2>
+        <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/80">
+          {status === "sent"
+            ? `Thanks${displayName ? `, ${displayName}` : ""}! Your review${rating > 0 ? ` (${rating}★)` : ""} was sent straight to the Recaply admin.`
+            : "The review was totally optional — thanks for wrapping with us anyway."}
+        </p>
+        <button
+          type="button"
+          onClick={onRestart}
+          className="font-display mt-8 min-h-14 cursor-pointer rounded-full px-8 text-[13px] font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:-translate-y-0.5"
+          style={{ background: category.accent }}
+        >
+          ↺ Watch again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="nice-scroll relative flex h-full flex-col overflow-y-auto px-6 pt-8 pb-6">
+      <p className="text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: category.accent }}>
+        ✳ The end — one last thing
+      </p>
+      <h2 className="font-display mt-2.5 text-[30px] leading-[1.0] font-black tracking-tight break-words text-white uppercase">
+        How was your Wrapped?
+      </h2>
+      <p className="mt-2.5 max-w-sm text-[14px] leading-relaxed text-white/75">
+        Leave a star rating and/or a few words — both are <span className="font-bold text-white">completely optional</span>. Whatever
+        you send goes straight to the Recaply admin.
+      </p>
+
+      <div className="mt-4" role="radiogroup" aria-label="Star rating (optional)">
+        <p className="text-[11px] font-black tracking-[0.25em] text-white/55 uppercase">Your rating (optional)</p>
+        <div className="mt-1.5 flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              role="radio"
+              aria-checked={rating === star}
+              aria-label={`${star} star${star > 1 ? "s" : ""}`}
+              onClick={() => setRating((r) => (r === star ? 0 : star))}
+              className="flex h-11 w-11 cursor-pointer items-center justify-center text-[34px] leading-none transition-transform hover:scale-110"
+              style={{ color: star <= rating ? category.accent : "rgba(255,255,255,0.35)" }}
+            >
+              <span aria-hidden>{star <= rating ? "★" : "☆"}</span>
+            </button>
+          ))}
+          {rating > 0 ? <span className="ml-2 text-sm font-black text-white/70">{rating}/5</span> : null}
+        </div>
+      </div>
+
+      <div className="mt-3.5">
+        <label htmlFor="recaply-review" className="text-[11px] font-black tracking-[0.25em] text-white/55 uppercase">
+          Your review (optional)
+        </label>
+        <textarea
+          id="recaply-review"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          placeholder="Tell the admin what you loved (or what to fix)…"
+          className="mt-2 w-full resize-none rounded-3xl border border-white/25 bg-black/35 p-4 text-[15px] leading-relaxed text-white placeholder:text-white/35 focus:border-white/60 focus:outline-none"
+        />
+      </div>
+
+      {status === "error" && error ? (
+        <p role="alert" className="mt-4 rounded-xl border border-red-300/40 bg-red-950/85 px-3.5 py-2.5 text-[12.5px] leading-snug text-red-100">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-auto pt-5">
+        <button
+          type="button"
+          onClick={() => void send()}
+          disabled={!hasSomething || status === "sending"}
+          className="font-display min-h-14 w-full cursor-pointer rounded-full text-[14px] font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+          style={{ background: category.accent }}
+        >
+          {status === "sending" ? "Sending…" : "Send review to admin ✓"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatus("skipped")}
+          className="mt-3 min-h-11 w-full cursor-pointer rounded-full border border-white/25 bg-white/5 text-[12px] font-black tracking-wide text-white/80 uppercase backdrop-blur transition-colors hover:bg-white/15"
+        >
+          Skip — it’s optional
+        </button>
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-white/45">
+          Rating and review are each optional — send one, both, or skip entirely.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function WrappedStory({ category, displayName }: { category: CategoryMock; displayName?: string | null }) {
   const [[index, direction], setSlide] = useState<[number, number]>([0, 1]);
-  const [paused, setPaused] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [pngBusy, setPngBusy] = useState(false);
@@ -537,11 +712,13 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
   const total = category.slides.length;
   const slide = category.slides[index];
   const isLast = index === total - 1;
+  // index === total is the extra end-of-Wrapped review step (after the closing card)
+  const isReview = index === total;
 
   const go = useCallback(
     (delta: number) => {
       setSlide(([current]) => {
-        const next = Math.min(Math.max(current + delta, 0), total - 1);
+        const next = Math.min(Math.max(current + delta, 0), total);
         return [next, delta];
       });
     },
@@ -568,18 +745,13 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
     };
   }, []);
 
-  const musicStartedRef = useRef(false);
-
   async function startMusic() {
     if (!musicEngineRef.current) musicEngineRef.current = createMusicEngine();
     const engine = musicEngineRef.current;
     engine.setMood(category.id);
     engine.setMuted(false);
     await engine.start();
-    // Browsers may leave a fresh AudioContext suspended without a tap; only claim
-    // music is on if we get a running context back through the engine start path.
     setMusicOn(true);
-    musicStartedRef.current = true;
   }
 
   async function toggleMusic() {
@@ -588,23 +760,32 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
       if (musicOn) {
         musicEngineRef.current?.setMuted(true);
         setMusicOn(false);
-        musicStartedRef.current = false;
       } else {
         await startMusic();
       }
     } catch {
       setMusicOn(false);
-      setActionError("Music couldn’t start automatically (browsers block sound before a tap). Tap ♪ once and it will play.");
+      setActionError("Music couldn’t start (browsers block sound before a tap). Tap ▶ Play or ♪ Music once and it will play.");
     }
   }
 
-  // Story page: try to start music on entry (allowed right after the tap that
-  // navigated here in some browsers). If blocked, the ♪ button invites one tap.
-  useEffect(() => {
-    if (!autoplayMusic || musicStartedRef.current) return;
-    void toggleMusic();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  /** The big Play button up top: starts the music (a real tap, so browsers allow sound) and plays the story. */
+  async function handlePlay() {
+    setStarted(true);
+    setPaused(false);
+    if (!musicOn) {
+      try {
+        await startMusic();
+      } catch {
+        setActionError("Music couldn’t start in this browser — tap ♪ Music to try again. The story will still play.");
+      }
+    }
+  }
+
+  function handleRestart() {
+    goTo(0);
+    if (started) setPaused(false);
+  }
 
   async function downloadPng() {
     const node = slideCaptureRef.current;
@@ -626,23 +807,30 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
   }
 
   useEffect(() => {
-    if (paused || reducedMotion || isLast) return;
+    if (!started || paused || reducedMotion || isLast || isReview) return;
     const t = setTimeout(() => go(1), DURATION * 1000);
     return () => clearTimeout(t);
-  }, [index, paused, reducedMotion, isLast, go]);
+  }, [index, started, paused, reducedMotion, isLast, isReview, go]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+        return; // typing in the review form — never hijack keys
+      }
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
       if (e.key === " ") {
         e.preventDefault();
-        setPaused((p) => !p);
+        if (isReview) return;
+        if (!started) void handlePlay();
+        else setPaused((p) => !p);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go, started, isReview]);
 
   return (
     <section
@@ -702,11 +890,32 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
         ))}
       </div>
 
-      {/* slide */}
-      <div className="relative z-10 min-h-0 flex-1">
+      {/* music toggle — a labelled pill, easy to find and tap */}
+      <div className="relative z-30 flex items-center justify-end px-4 pt-2.5">
+        <button
+          type="button"
+          onClick={() => void toggleMusic()}
+          aria-pressed={musicOn}
+          aria-label={musicOn ? "Mute music" : "Play music"}
+          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/30 bg-black/50 px-4.5 text-[12px] font-black tracking-widest uppercase shadow-xl backdrop-blur transition-transform hover:scale-105"
+          style={musicOn ? { color: category.accent } : { color: "#fff" }}
+        >
+          <span aria-hidden>{musicOn ? "♪" : "♪̸"}</span> {musicOn ? "Music on" : "Play music"}
+        </button>
+      </div>
+
+      {/* slide — tap the card to pause/resume (once started) */}
+      <div
+        className="relative z-10 min-h-0 flex-1"
+        onClick={(e) => {
+          if (!started || isReview) return;
+          if ((e.target as HTMLElement).closest("button, a, input, textarea, select")) return;
+          setPaused((p) => !p);
+        }}
+      >
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.div
-            key={`${category.id}-${index}`}
+            key={isReview ? `${category.id}-review` : `${category.id}-${index}`}
             custom={direction}
             variants={slideVariants}
             initial="enter"
@@ -716,78 +925,131 @@ export default function WrappedStory({ category, autoplayMusic = false }: { cate
             className="h-full"
           >
             <div ref={slideCaptureRef} data-fit className="relative h-full w-full overflow-hidden" style={{ background: category.gradient }}>
-              <SlideBody slide={slide} category={category} index={index} />
+              {isReview || !slide ? (
+                <ReviewPanel category={category} displayName={displayName} onRestart={handleRestart} />
+              ) : (
+                <SlideBody slide={slide} category={category} index={index} displayName={displayName} />
+              )}
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* music + PNG actions (outside the captured card) */}
-      <button
-        type="button"
-        onClick={() => void toggleMusic()}
-        aria-pressed={musicOn}
-        aria-label={musicOn ? "Mute music" : "Play music"}
-        className="absolute top-14 right-4 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/45 text-base shadow-xl backdrop-blur transition-transform hover:scale-105"
-        style={musicOn ? { color: category.accent } : { color: "#fff" }}
-      >
-        <span aria-hidden>{musicOn ? "♪" : "♪̸"}</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => void downloadPng()}
-        disabled={pngBusy}
-        aria-label={`Download this ${slide.kind} card as PNG`}
-        className="absolute right-4 bottom-32 z-30 flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-black tracking-widest text-black uppercase shadow-xl transition-transform hover:scale-105 disabled:cursor-wait disabled:opacity-70"
-        style={{ background: category.accent }}
-      >
-        <span aria-hidden>⭳</span> {pngBusy ? "Saving…" : "PNG"}
-      </button>
+      {/* BIG Play button — up top where everyone sees it, never buried at the bottom */}
+      {!started ? (
+        <div className="pointer-events-none absolute inset-x-0 top-[21%] z-40 flex flex-col items-center px-6">
+          <motion.button
+            type="button"
+            onClick={() => void handlePlay()}
+            aria-label="Play your Wrapped with music"
+            whileTap={{ scale: 0.92 }}
+            animate={{ scale: [1, 1.06, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+            className="font-display pointer-events-auto flex h-24 w-24 cursor-pointer items-center justify-center rounded-full text-4xl text-black shadow-2xl ring-8 ring-white/25"
+            style={{ background: category.accent }}
+          >
+            <span aria-hidden className="translate-x-1">▶</span>
+          </motion.button>
+          <p className="font-display pointer-events-auto mt-5 rounded-full bg-black/55 px-6 py-2.5 text-center text-[15px] font-black tracking-wide text-white uppercase shadow-xl backdrop-blur">
+            ▶ Play your Wrapped
+          </p>
+          <p className="pointer-events-auto mt-2 rounded-full bg-black/45 px-4 py-1.5 text-center text-[12px] font-bold text-white/85 backdrop-blur">
+            ♪ with music{displayName ? ` · for ${displayName}` : ""}
+          </p>
+        </div>
+      ) : paused && !isReview ? (
+        <div className="pointer-events-none absolute inset-x-0 top-[21%] z-40 flex justify-center px-6">
+          <button
+            type="button"
+            onClick={() => setPaused(false)}
+            aria-label="Resume story"
+            className="font-display pointer-events-auto flex min-h-14 cursor-pointer items-center gap-2 rounded-full px-7 text-[14px] font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:scale-105"
+            style={{ background: category.accent }}
+          >
+            <span aria-hidden>▶</span> Resume
+          </button>
+        </div>
+      ) : null}
+
+      {/* PNG action (outside the captured card) — hidden on the review step */}
+      {!isReview && slide ? (
+        <button
+          type="button"
+          onClick={() => void downloadPng()}
+          disabled={pngBusy}
+          aria-label={`Download this ${slide.kind} card as PNG`}
+          className="absolute right-4 bottom-44 z-30 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4.5 text-[11px] font-black tracking-widest text-black uppercase shadow-xl transition-transform hover:scale-105 disabled:cursor-wait disabled:opacity-70"
+          style={{ background: category.accent }}
+        >
+          <span aria-hidden>⭳</span> {pngBusy ? "Saving…" : "PNG"}
+        </button>
+      ) : null}
       {actionError ? (
-        <p role="alert" className="absolute right-4 bottom-44 left-4 z-30 rounded-xl border border-red-300/40 bg-red-950/85 px-3 py-2 text-center text-[11px] leading-snug text-red-100">
+        <p role="alert" className="absolute right-4 bottom-60 left-4 z-30 rounded-xl border border-red-300/40 bg-red-950/85 px-3 py-2 text-center text-[11px] leading-snug text-red-100">
           {actionError}
         </p>
       ) : null}
 
-      {/* controls */}
-      <div className="relative z-20 px-5 pt-2 pb-5">
+      {/* controls — big, labelled, thumb-friendly */}
+      <div className="relative z-20 px-5 pt-3 pb-6">
         <p className="mb-3 text-center text-[11px] tracking-wide text-white/50">
-          {index + 1} / {total} · Swipe, tap ← →, or press Space to pause
+          {isReview
+            ? "Review · optional — send it to the admin or skip"
+            : `${Math.min(index + 1, total)} / ${total}${!started ? " · tap the big ▶ Play up top" : " · tap the card or press Space to pause"}`}
         </p>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => go(-1)}
             disabled={index === 0}
             aria-label="Previous slide"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/25 text-lg font-black disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/25 text-xl font-black disabled:cursor-not-allowed disabled:opacity-30"
           >
             ←
           </button>
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Play story" : "Pause story"}
-            aria-pressed={paused}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/25 text-sm font-black"
-          >
-            {paused ? "▶" : "❚❚"}
-          </button>
-          {isLast ? (
+          {isReview ? (
             <button
               type="button"
-              onClick={() => goTo(0)}
-              aria-label="Restart story"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white text-lg font-black text-black"
+              onClick={handleRestart}
+              aria-label="Watch again"
+              className="font-display flex h-14 min-w-[132px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-[15px] font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:scale-[1.03]"
+              style={{ background: category.accent }}
             >
-              ↺
+              <span aria-hidden>↺</span> Watch again
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (!started || paused) void handlePlay();
+                else setPaused(true);
+              }}
+              aria-label={!started || paused ? "Play story" : "Pause story"}
+              aria-pressed={!paused && started}
+              className="font-display flex h-14 min-w-[132px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-[15px] font-black tracking-wide text-black uppercase shadow-2xl transition-transform hover:scale-[1.03]"
+              style={{ background: category.accent }}
+            >
+              <span aria-hidden>{!started || paused ? "▶" : "❚❚"}</span> {!started || paused ? "Play" : "Pause"}
+            </button>
+          )}
+          {isReview ? (
+            <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center" />
+          ) : isLast ? (
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label="Finish — go to the optional review"
+              title="Finish — optional review"
+              className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-xl font-black text-black"
+            >
+              ★
             </button>
           ) : (
             <button
               type="button"
               onClick={() => go(1)}
               aria-label="Next slide"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white text-lg font-black text-black"
+              className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-xl font-black text-black"
             >
               →
             </button>

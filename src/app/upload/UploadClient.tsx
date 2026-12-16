@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import RealWrappedPanel from "@/components/RealWrappedPanel";
 import { CATEGORIES, type CategoryMock } from "@/data/mock";
 import { getKind, resultMatchesKind, type WrappedKind } from "@/data/kinds";
+import { getStoredUsername, setStoredUsername } from "@/lib/username";
 
-const STEP_LABELS = ["Select", "Instructions", "Upload", "Your Wrapped"];
+const STEP_LABELS = ["Your name", "Select", "Instructions", "Upload", "Your Wrapped"];
 
-export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
+export default function UploadClient({ kind: kindId, username }: { kind: WrappedKind; username?: string }) {
   const kind = getKind(kindId);
   const template = CATEGORIES.find((c) => c.id === kind.category) ?? CATEGORIES[0];
   const router = useRouter();
@@ -17,6 +18,11 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
   const [meta, setMeta] = useState<string>("");
 
   const [saveNote, setSaveNote] = useState<string>("");
+  const [opening, setOpening] = useState(false);
+
+  useEffect(() => {
+    if (username) setStoredUsername(username);
+  }, [username]);
 
   function kindForResultName(name: string): string {
     if (name === "Chat Wrapped") return "whatsapp-chat";
@@ -41,39 +47,50 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
     }
     setResults(sorted);
     setMeta(label);
+    setOpening(true);
 
     // Auto-save the calculated report (never the raw file) for admin/backend visibility.
     // No account or consent click needed; the privacy line above discloses this and admin views are audit-logged.
+    // Saving runs in the background — as soon as the report is ready we open it on the next page.
+    const displayName = username ?? getStoredUsername() ?? undefined;
     const extMatch = label.match(/\.(txt|zip|json|csv|xlsx|xls)\b/i);
-    let saved = 0;
-    let lastError = "";
-    for (const r of sorted) {
-      try {
-        const res = await fetch("/api/wrapped/save", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            category: r.id,
-            kind: kindForResultName(r.name),
-            code: r.code,
-            fileType: extMatch ? extMatch[1].toLowerCase() : undefined,
-            report: r,
-          }),
-        });
-        if (res.ok) saved++;
-        else {
-          const data = (await res.json().catch(() => ({}))) as { error?: string };
-          lastError = data.error ?? "save failed";
+    const saves = (async () => {
+      let saved = 0;
+      let lastError = "";
+      for (const r of sorted) {
+        try {
+          const res = await fetch("/api/wrapped/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: r.id,
+              kind: kindForResultName(r.name),
+              code: r.code,
+              username: displayName,
+              fileType: extMatch ? extMatch[1].toLowerCase() : undefined,
+              report: r,
+            }),
+          });
+          if (res.ok) saved++;
+          else {
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            lastError = data.error ?? "save failed";
+          }
+        } catch {
+          lastError = "network error";
         }
-      } catch {
-        lastError = "network error";
       }
-    }
-    setSaveNote(
-      saved > 0
-        ? `Saved ${saved} report(s) securely to the Recaply database for admin analysis. Your original file was not uploaded.`
-        : `Showing locally only — the backend database is not configured yet (${lastError || "unavailable"}). Your Wrapped still works in this browser.`,
-    );
+      setSaveNote(
+        saved > 0
+          ? `Saved ${saved} report(s) securely to the Recaply database for admin analysis. Your original file was not uploaded.`
+          : `Showing locally only — the backend database is not configured yet (${lastError || "unavailable"}). Your Wrapped still works in this browser.`,
+      );
+    })();
+
+    // Open the (best-matching) report on the next page right away; don't let a
+    // slow save block the fun. Give the save a short head start, then navigate.
+    await Promise.race([saves, new Promise((r) => window.setTimeout(r, 1200))]);
+    viewResult(sorted[0]);
   }
 
   function viewResult(r: CategoryMock) {
@@ -102,12 +119,12 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
           </Link>
           <ol className="flex items-center gap-1.5" aria-label="Progress">
             {STEP_LABELS.map((label, i) => (
-              <li key={label} className="flex items-center gap-1.5">
-                <span
-                  aria-current={i === 2 ? "step" : undefined}
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide uppercase ${i === 2 ? "text-black" : "border border-white/20 text-white/55"}`}
-                  style={i === 2 ? { background: template.accent } : undefined}
-                >
+            <li key={label} className="flex items-center gap-1.5">
+              <span
+                aria-current={i === 3 ? "step" : undefined}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide uppercase ${i === 3 ? "text-black" : "border border-white/20 text-white/55"}`}
+                style={i === 3 ? { background: template.accent } : undefined}
+              >
                   {i + 1}. {label}
                 </span>
                 {i < STEP_LABELS.length - 1 ? <span aria-hidden className="text-white/30">→</span> : null}
@@ -118,7 +135,7 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
 
         <section className="pt-10 pb-8">
           <p className="text-[11px] font-black tracking-[0.3em] uppercase" style={{ color: template.accent }}>
-            Step 3 · Upload your file
+            Step 4 · Upload your file{username ? ` · for ${username}` : ""}
           </p>
           <h1 className="font-display mt-3 text-5xl leading-[0.95] font-black tracking-tight uppercase sm:text-6xl">
             {kind.title}
@@ -140,6 +157,7 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
             setResults([]);
             setMeta("");
             setSaveNote("");
+            setOpening(false);
           }}
         />
 
@@ -148,6 +166,11 @@ export default function UploadClient({ kind: kindId }: { kind: WrappedKind }) {
             <h2 className="font-display text-2xl font-black tracking-tight uppercase">
               Your {results.length === 1 ? "Wrapped is" : "Wrapped stories are"} ready ♪
             </h2>
+            {opening ? (
+              <p role="status" className="mt-2 text-[14px] font-black text-emerald-200">
+                ▶ Opening your Wrapped on the next page…
+              </p>
+            ) : null}
             <p className="mt-1.5 text-[13px] text-white/60">{meta}</p>
             {saveNote ? <p className="mt-1.5 text-[13px] font-semibold text-emerald-200/90">{saveNote}</p> : null}
             {!matching && kind.category === "whatsapp" ? (
