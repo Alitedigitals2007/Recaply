@@ -1,6 +1,6 @@
 import type { CategoryId } from "./mock";
 
-export type WrappedKind = "whatsapp-full" | "whatsapp-chat" | "whatsapp-group" | "opay" | "ai";
+export type WrappedKind = "whatsapp-chat" | "whatsapp-group" | "opay" | "ai";
 
 export interface KindInfo {
   kind: WrappedKind;
@@ -12,14 +12,6 @@ export interface KindInfo {
 }
 
 export const KINDS: KindInfo[] = [
-  {
-    kind: "whatsapp-full",
-    category: "whatsapp",
-    title: "Full WhatsApp Wrapped",
-    menuTitle: "Full WhatsApp",
-    subtitle: "Your entire uploaded WhatsApp data — every chat combined into one story.",
-    glyph: "❝",
-  },
   {
     kind: "whatsapp-chat",
     category: "whatsapp",
@@ -59,7 +51,6 @@ export function getKind(kind: string | undefined): KindInfo {
 }
 
 export function resultMatchesKind(kind: WrappedKind, resultName: string): boolean {
-  if (kind === "whatsapp-full") return resultName === "WhatsApp Wrapped";
   if (kind === "whatsapp-chat") return resultName === "Chat Wrapped";
   if (kind === "whatsapp-group") return resultName === "Group Wrapped";
   if (kind === "opay") return resultName === "OPay Wrapped";
@@ -68,25 +59,6 @@ export function resultMatchesKind(kind: WrappedKind, resultName: string): boolea
 
 /** The cards (sections) each Wrapped contains, in story order (~17 each; AI is the full 22). */
 export const SECTIONS_BY_KIND: Record<WrappedKind, string[]> = {
-  "whatsapp-full": [
-    "Opening — Your WhatsApp Year",
-    "At a Glance",
-    "Your Messaging Statistics",
-    "Your Top People (Top 10)",
-    "Your Communication Style",
-    "Your Favourite Words",
-    "Emoji Language",
-    "Media & Voice Notes",
-    "Messaging Rhythm",
-    "Reply Behaviour",
-    "Your WhatsApp Timeline",
-    "Your Funny Moments",
-    "Your Achievements",
-    "Your WhatsApp Personality",
-    "Biggest Highlight",
-    "Your Year in Review",
-    "Closing card",
-  ],
   "whatsapp-chat": [
     "Opening — Our Year Together",
     "Our Year Together (at a glance)",

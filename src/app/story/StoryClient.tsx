@@ -10,7 +10,7 @@ import { getStoredUsername } from "@/lib/username";
 function kindForResult(result: CategoryMock): WrappedKind {
   if (result.name === "Chat Wrapped") return "whatsapp-chat";
   if (result.name === "Group Wrapped") return "whatsapp-group";
-  if (result.name === "WhatsApp Wrapped") return "whatsapp-full";
+  if (result.name === "WhatsApp Wrapped") return "whatsapp-chat"; // combined multi-file story — back-link defaults to Chat
   if (result.name === "OPay Wrapped") return "opay";
   return "ai";
 }
@@ -66,7 +66,7 @@ export default function StoryClient({ code }: { code?: string }) {
             <Link href="/" className="rounded-full bg-white px-6 py-3 text-sm font-black tracking-wide text-black uppercase">
               Pick a Wrapped type
             </Link>
-            <Link href="/instructions?kind=whatsapp-full" className="rounded-full border border-white/25 px-6 py-3 text-sm font-black tracking-wide uppercase">
+            <Link href="/instructions?kind=whatsapp-chat" className="rounded-full border border-white/25 px-6 py-3 text-sm font-black tracking-wide uppercase">
               How to get your data
             </Link>
           </div>

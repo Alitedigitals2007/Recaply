@@ -18,7 +18,7 @@ export const GUIDES: Record<CategoryId, CategoryGuide> = {
       "Open the chat/group → tap ⋮ (Android) or its name at the top (iPhone) → Export chat.",
       "Choose “Without media” and save the `.txt` (or ZIP).",
       "Upload it on the next page — if asked, tap “I’m …” for your name in the chat.",
-      "One chat = one story. Several chats (or a ZIP) also give you a combined Whole WhatsApp Wrapped.",
+      "A one-to-one export makes a Chat Wrapped; a group export makes a Group Wrapped. Several files/ZIP make a story for each.",
     ],
     notes: ["Only the chats you export are analysed — your story says so."],
   },

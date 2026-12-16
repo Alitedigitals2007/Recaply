@@ -146,7 +146,7 @@ export default function HomePicker() {
         <p className="pb-4 text-[11px] font-black tracking-[0.3em] text-emerald-300 uppercase">
           Step 2 · WhatsApp — choose one{ready ? ` · for ${name.trim()}` : " · (type your name first)"}
         </p>
-        <div className={`grid gap-5 transition-opacity sm:grid-cols-3 ${ready ? "" : "opacity-60 saturate-50"}`}>
+        <div className={`grid gap-5 transition-opacity sm:grid-cols-2 ${ready ? "" : "opacity-60 saturate-50"}`}>
           {KINDS.filter((k) => k.category === "whatsapp").map((k, i) => {
             const template = CATEGORIES.find((c) => c.id === "whatsapp")!;
             return (

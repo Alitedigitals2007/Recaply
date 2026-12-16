@@ -4,15 +4,15 @@ Design prototype built from [`wrapped-platform-specification.md`](./wrapped-plat
 
 ## What this is
 
-- Landing page: **name first** (Step 1 — type your name, no account) → picker for all 3 categories: WhatsApp Wrapped, OPay Wrapped, AI Wrapped
-- Mobile vertical story per category — Full WhatsApp / Chat / Group / OPay have ~17 cards each, AI has its full expanded set (20+). Flow: **Your name → Select type → Instructions (simple) → Upload → report auto-opens on the story page**. Funny/Achievement cards only appear when the real data earns them (no empty cards)
+- Landing page: **name first** (Step 1 — type your name, no account) → picker for all 4 types: WhatsApp Chat, WhatsApp Group, OPay, AI
+- Mobile vertical story per type — Chat / Group / OPay have ~17 cards each, AI has its full expanded set (20+). Flow: **Your name → Select type → short Instructions → Upload → report auto-opens on the story page**. Funny/Achievement cards only appear when the real data earns them (no empty cards)
 - **PNG download on every card** (⭳ button) and **generative music** per category (labelled ♪ Music pill; original WebAudio band — pads + bass + drums + lead melody, no copyrighted audio; starts only on the big ▶ Play tap)
 - **Story controls:** a big ▶ Play button up top (not buried at the bottom) starts music + story; a big labelled ❚❚ Pause/▶ Play pill at the bottom, tap-the-card, and Space all pause/resume easily
 - **End-of-Wrapped review (optional):** after the closing card, visitors can leave a star rating and/or a short review — each optional, “Skip” sends nothing — sent to the admin at `/admin/reviews`
 - Animation: **Motion** (story/UI), **GSAP** (count-up numbers), **React Three Fiber + Drei** (lazy-loaded 3D closing card)
 - **Step R1 — real local parsers:** in-app “Get your data” instructions for each category, plus
   upload + parse in the browser (nothing leaves the device, no account yet):
-  - WhatsApp: exported `.txt` chats or ZIPs (`src/lib/parsers/whatsapp.ts`) — one file makes a Chat or Group Wrapped; several files/ZIP also make a combined Whole WhatsApp Wrapped, each with its own story/cards
+  - WhatsApp: exported `.txt` chats or ZIPs (`src/lib/parsers/whatsapp.ts`) — a one-to-one file makes a Chat Wrapped, a group file makes a Group Wrapped; several files/ZIP make a story per chat (plus a combined one)
   - AI: ChatGPT export ZIP / `conversations.json` (`src/lib/parsers/chatgpt.ts`)
   - OPay: CSV/XLSX statements (`src/lib/parsers/opay.ts` + `builders.ts`) — PDF parsing is a follow-up step
   - Every number is calculated in code; personality/achievement/moment rules are deterministic and documented in the story footnotes

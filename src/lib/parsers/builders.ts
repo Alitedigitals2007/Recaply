@@ -583,7 +583,7 @@ function buildWhatsAppSlides(parsed: ParsedWhatsApp, selfName: string, template:
 
   if (subtype === "whole") {
     slides.push(
-      { kind: "opening", eyebrow: `Full WhatsApp Wrapped · ${parsed.chats.length} chats combined`, title: "Your people, decoded.", body: openingBody, footnote: CALC_FOOTER },
+      { kind: "opening", eyebrow: `WhatsApp Wrapped · ${parsed.chats.length} chats combined`, title: "Your people, decoded.", body: openingBody, footnote: CALC_FOOTER },
       {
         kind: "glance", eyebrow: "Your WhatsApp Year · Calculated", title: "You really showed up.",
         stats: [

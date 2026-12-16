@@ -169,15 +169,6 @@ export default function RealWrappedPanel({
       URL.revokeObjectURL(url);
     };
     try {
-      if (kind === "whatsapp-full") {
-        const JSZip = (await import("jszip")).default;
-        const zip = new JSZip();
-        zip.file("family-group.txt", SAMPLE_FILES.whatsapp.content);
-        zip.file("leo-chat.txt", SAMPLE_WA_CHAT);
-        const blob = await zip.generateAsync({ type: "blob" });
-        trigger(blob, "recaply-sample-whatsapp.zip");
-        return;
-      }
       if (kind === "whatsapp-chat") {
         trigger(new Blob([SAMPLE_WA_CHAT], { type: "text/plain" }), "recaply-sample-chat.txt");
         return;
@@ -199,23 +190,13 @@ export default function RealWrappedPanel({
     >
       <div aria-hidden className="dot-grid absolute inset-0 opacity-25 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]" />
       <div className="relative">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-black tracking-[0.3em] uppercase" style={{ color: category.accent }}>
-              ✳ Real step 1 · Local parsing
-            </p>
-            <h2 className="font-display mt-2 text-3xl font-black tracking-tight uppercase">
-              Make it real — <span style={{ color: category.accent }}>your file, your numbers</span>
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
-              Upload your own export and your story is recalculated from it in this browser tab.{" "}
-              <span className="font-bold text-white">The file does not leave your device</span> — no account needed, and your file
-              contents are never sent anywhere. Only the generated report is saved afterwards for admin analysis/support.
-            </p>
-          </div>
-          <span className="rounded-full bg-black/35 px-3.5 py-1.5 text-[11px] font-black tracking-widest uppercase backdrop-blur">
-            {hasReal ? "✓ Real Wrapped ready below" : "Mock story showing"}
-          </span>
+        <div>
+          <h2 className="font-display text-3xl font-black tracking-tight uppercase">
+            Make it real — <span style={{ color: category.accent }}>your file, your numbers</span>
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
+            Parsed in this browser tab. <span className="font-bold text-white">The file never leaves your device.</span>
+          </p>
         </div>
 
         <div className="mt-6">
@@ -310,10 +291,7 @@ export default function RealWrappedPanel({
                 </button>
               ) : null}
             </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-white/50">
-              Clearing removes the calculated story from this tab. In the full app (next step) your report will be saved only with consent
-              and deletable any time.
-            </p>
+            <p className="mt-3 text-[11px] leading-relaxed text-white/50">Clearing removes the calculated story from this tab.</p>
           </div>
         </div>
       </div>

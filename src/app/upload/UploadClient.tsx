@@ -27,7 +27,7 @@ export default function UploadClient({ kind: kindId, username }: { kind: Wrapped
   function kindForResultName(name: string): string {
     if (name === "Chat Wrapped") return "whatsapp-chat";
     if (name === "Group Wrapped") return "whatsapp-group";
-    if (name === "WhatsApp Wrapped") return "whatsapp-full";
+    if (name === "WhatsApp Wrapped") return "whatsapp"; // combined story from several files
     if (name === "OPay Wrapped") return "opay";
     return "ai";
   }
@@ -140,10 +140,9 @@ export default function UploadClient({ kind: kindId, username }: { kind: Wrapped
           <h1 className="font-display mt-3 text-5xl leading-[0.95] font-black tracking-tight uppercase sm:text-6xl">
             {kind.title}
           </h1>
-          <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-white/65">
-            {kind.subtitle} Your file is parsed <span className="font-bold text-white">in this browser tab and is never uploaded</span>. The
-            generated report is saved automatically to Recaply’s secure database for admin analysis/support — admins may view generated
-            reports, and every view is audit-logged. No account needed.
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/65">
+            Your file is parsed <span className="font-bold text-white">here and never uploaded</span>. Only the generated report is
+            saved (admin views are audit-logged). No account needed.
           </p>
         </section>
 
